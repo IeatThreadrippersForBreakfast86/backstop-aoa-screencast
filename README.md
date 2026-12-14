@@ -41,6 +41,14 @@ device and keeps scanning. Plug the cable in again: the desktop switches the pho
 accessory mode by itself and the window shows the connection state. Press Start Casting to
 resume the video.
 
+## Stream presets
+
+The phone UI offers a longest-edge preset (1920, 1600, 1280 or the native display size),
+30/60/90 fps and 15–30 Mbit/s. On the Pixel 8's 20:9 portrait screen the default 1920 preset
+codes 862×1920: a literal 1920×1080 frame would letterbox a portrait screen, so PixelCast
+keeps the display aspect ratio and fixes the longest edge instead. If the phone rotates, the
+coded frame stays the same and the content is letterboxed inside it.
+
 ## What was verified, and what needs the phone
 
 Verified in this repository:
@@ -76,6 +84,10 @@ desktop/build/pixelcast-desktop
 
 Then: connect the cable, wait for “Connected”, press **Start Casting** on the phone, and
 accept Android's screen capture dialog.
+
+The Gradle wrapper jar is a binary file and is not stored in this repository. Use Android
+Studio, which regenerates it, or a system Gradle 8.9. `scripts/build-android.sh` handles
+both cases. The debug APK is a build output, so it is not committed either.
 
 ## Limits that come from the platform
 
