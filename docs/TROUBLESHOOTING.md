@@ -1,0 +1,119 @@
+# Troubleshooting
+
+Start with the probe. It needs no display and no phone app:
+
+```bash
+desktop/build/pixelcast-desktop --probe
+```
+
+It lists every Google USB device with its speed, then tries to open an accessory interface.
+
+## Desktop says “Waiting for the phone over USB”
+
+1. The phone is not in accessory mode. The desktop performs the switch itself every 5
+   seconds; check that the phone is unlocked.
+2. `--probe` shows no device at all:
+   - Try another cable. Many USB-C cables have power wires only.
+   - Try another port. Prefer a port on the laptop, not a hub.
+   - `lsusb | grep 18d1` must show a line. If it does not, the kernel does not see the
+     phone and nothing in PixelCast can help.
+3. `--probe` shows `18d1:4ee7` (normal mode) but the switch keeps failing:
+   - Set the phone's USB preference to **File transfer / Android Auto**. In “No data
+     transfer” or “Charging only” the phone rejects the AOA vendor requests.
+   - `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` means permissions: install
+     `desktop/udev/99-pixelcast.rules`, reload udev, unplug and replug. Confirm your user is
+     at the active seat (`loginctl show-session $(loginctl | awk '/'"$USER"'/{print $1; exit}') -p Active`).
+   - `GET_PROTOCOL failed` with `LIBUSB_ERROR_PIPE` means the phone refused AOA. Change the
+     USB preference as above and replug.
+
+## “Accessory: 18d1:2d00 … [AOA accessory]” but no video
+
+- Open PixelCast on the phone. Android only gives the accessory file descriptor to an app,
+  and until that app opens it the IN endpoint returns no data. The desktop repeats `HELLO`
+  every 500 ms, so the session starts as soon as the app opens.
+- In a secondary profile, check that the APK is installed **in that profile**. Apps in the
+  owner profile cannot see the accessory attachment of another profile.
+- If the desktop shows `Connected to …` and the phone shows `USB accessory: Connected`, but
+  `Capture` stays `Idle`, press **Start Casting** and accept the Android dialog. The desktop
+  shows the phone's `CONFIG` only after the encoder starts.
+
+## Phone shows “Permission needed”
+
+This is Android's USB accessory dialog. Choose PixelCast. This dialog exists because the
+accessory interface is a privileged device; no app can bypass it without developer options.
+It is not a PixelCast pairing step, and there is no code to type.
+
+If the dialog does not appear, open the notification shade or replug the cable. If the user
+previously pressed “Deny”, replug the cable; Android asks again for the new attachment.
+
+## Phone shows a red error after Start Casting
+
+PixelCast shows the exact system message. Common causes:
+
+| Message | Cause | Action |
+| --- | --- | --- |
+| `SecurityException` / `Cannot start screen capture` | The profile's device policy blocks MediaProjection, or the projection token is stale | Try in the owner profile, or ask the administrator to allow screen capture |
+| `Encoder start failed` | The encoder rejected the size, frame rate or bitrate | Choose 1280 long edge and 30 fps, then retry |
+| `USB accessory link is not open` | The desktop side closed or the accessory detached | Replug, wait for `Connected`, start again |
+| `Screen capture permission denied` | The dialog was cancelled | Press Start Casting again |
+
+The app never shows a fake “casting” state. If capture fails, the session ends.
+
+## 90 fps is rejected
+
+Many H.264 encoders on Android accept at most 60 fps for 1080p-class surfaces. PixelCast
+reports the encoder error instead of silently changing the setting. Use 60 fps.
+
+## Image is black, frozen or has colour bands
+
+- Black with `Live` status: the phone screen is off, or the captured app uses FLAG_SECURE
+  (for example some banking apps). MediaProjection cannot capture secure windows.
+- Frozen: check the dropped-frame counter in the phone's Statistics card. A large number
+  means the USB link is slower than the selected bitrate. Lower the bitrate to 15 Mbit/s or
+  use 1280 long edge.
+- Wrong colours: the desktop converts BT.709 limited range to RGB, which matches MediaCodec
+  output. If a vendor encoder tags BT.601, FFmpeg reports it and the desktop switches to
+  BT.601 automatically. Report a screenshot if a stream still looks wrong.
+
+## Latency is high
+
+The latency value is an estimate from the phone's capture timestamp and a clock-offset
+estimate from `PING`/`PONG`; it includes encode, USB, decode and paint.
+
+- 40–80 ms is normal for 1080p60 over High Speed USB.
+- 100 ms or more usually means the encoder is buffering. Confirm `KEY_LATENCY` support:
+  the app sets it on Android 11+ and reports the measured capture→encode time in the
+  Statistics card. A large value there points at the encoder, not at USB.
+- Software decoding on a very old laptop adds 20–40 ms. The desktop uses FFmpeg with
+  slice threading for lowest latency.
+
+## Desktop window does not open a video surface
+
+If the window shows `Waiting for the phone` and never changes, the USB thread is still
+scanning. `Reconnect` forces a rescan. You can also restart the application; it always
+resumes scanning.
+
+## Reconnection
+
+- Cable out: the phone stops capture and releases the projection. The desktop closes the
+  device and keeps scanning.
+- Cable in: the desktop switches the phone back to accessory mode. Android shows the USB
+  accessory prompt again; press Start Casting to resume video. PixelCast does not persist
+  the projection token, because Android does not allow that.
+
+## Mobile data
+
+AOA is a USB mode change. It does not touch the modem, does not enable USB tethering and
+opens no sockets, so cellular data stays connected. If data stops while casting, check the
+phone's mobile network independently; PixelCast has no network permission at all (its
+manifest declares none).
+
+## Nothing on the desktop log
+
+Run from a terminal to see the `qWarning` lines:
+
+```bash
+QT_LOGGING_RULES="*=true" desktop/build/pixelcast-desktop
+```
+
+USB errors are printed as `USB read error: LIBUSB_ERROR_…` with the libusb name.
