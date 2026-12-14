@@ -8,17 +8,15 @@ pairing codes, PINs, QR codes or certificates. The physical USB connection is th
 authorization. Android's own MediaProjection consent dialog and its USB accessory dialog are
 the only prompts. They belong to Android; PixelCast adds no authentication of its own.
 
-## Downloads
-
-https://pixelcast-downloads-h7h0jt.freebuff.site — offline archive, Debian package and the
-phone APK. The site source is in [site/](site/README.md).
-
 ## Two applications
 
 | Part | Path | Stack |
 | --- | --- | --- |
 | Android app | `android/` | Kotlin, MediaProjection, MediaCodec H.264, USB accessory API |
 | Desktop app | `desktop/` | C++17, Qt 6 Widgets, libusb 1.0, FFmpeg (libavcodec/libswscale) |
+
+Download page: https://pixelcast-downloads-h7h0jt.freebuff.site
+The site source is in [site/](site/README.md).
 
 The wire protocol is specified in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 Install steps: [docs/INSTALL.md](docs/INSTALL.md).
@@ -45,6 +43,46 @@ On cable removal the phone stops capture and releases the projection, the deskto
 device and keeps scanning. Plug the cable in again: the desktop switches the phone back to
 accessory mode by itself and the window shows the connection state. Press Start Casting to
 resume the video.
+
+## What was verified, and what needs the phone
+
+Verified in this repository:
+
+- The desktop application compiles with Qt 6.4, libusb 1.0.27 and FFmpeg 6.1 from the
+  Lubuntu/Ubuntu 24.04 packages.
+- The desktop application starts (Qt offscreen platform), initialises libusb, reports no
+  device and exits cleanly with `--probe`/`--version`.
+- The Android application assembles into a debug APK with Gradle 8.9, AGP 8.7.3,
+  compileSdk 35, minSdk 26.
+- The offline package works with an empty environment and no system Qt, FFmpeg or libusb:
+  `--version`, `--probe` and the window start from the extracted archive, the Qt X11 plugin
+  loads from the bundle, its installer completed into a staging root, and `dpkg-deb`
+  accepted the `.deb`.
+
+Not verified here, because no phone or USB hardware is attached to the build machine:
+
+- The real AOA switch on the Pixel 8, the accessory handshake, and end-to-end video.
+  Your note that this Pixel answers AOA `GET_PROTOCOL` with version 2 and that Lubuntu
+  enumerates it as an accessory matches exactly what this code requires, but the code path
+  itself has not been run against your device here.
+
+## Quick start
+
+```bash
+# 1. Desktop dependencies, build, udev rule (asks for sudo once)
+sudo bash scripts/install-deps-desktop.sh
+bash scripts/build-desktop.sh
+
+# 2. Android APK (JDK 17 + Android SDK platform 35)
+ANDROID_HOME=$HOME/Android/Sdk bash scripts/build-android.sh
+#    Copy dist/PixelCast-debug.apk to the phone with any normal APK installer.
+
+# 3. Run
+desktop/build/pixelcast-desktop
+```
+
+Then: connect the cable, wait for “Connected”, press **Start Casting** on the phone, and
+accept Android's screen capture dialog.
 
 ## Stream presets
 
@@ -81,7 +119,9 @@ sudo sh install.sh
 ```
 
 `install.sh` copies the program to `/opt/pixelcast`, puts the launcher at
-`/usr/local/bin/pixelcast`, adds a menu entry and installs the udev rule. The archive holds
+`/usr/local/bin/pixelcast`, adds a menu entry and installs the udev rule. The `.deb` does
+the same, but its launcher is `/usr/bin/pixelcast`; in both cases the command is
+`pixelcast`, and the menu entry calls `/opt/pixelcast/bin/pixelcast` directly. The archive holds
 the program, every shared library it needs (Qt 6, FFmpeg, libusb and their dependencies),
 the Qt X11 and offscreen platform plugins, and the APK for the phone. No step downloads
 anything.
@@ -94,52 +134,6 @@ build from source with `scripts/build-desktop.sh` instead.
 
 The phone side is offline already: the APK asks for no internet permission, and you can
 install it from any file manager.
-
-## What was verified, and what needs the phone
-
-Verified in this repository:
-
-- The desktop application compiles with Qt 6.4, libusb 1.0.27 and FFmpeg 6.1 from the
-  Lubuntu/Ubuntu 24.04 packages.
-- The desktop application starts (Qt offscreen platform), initialises libusb, reports no
-  device and exits cleanly with `--probe`/`--version`.
-- The Android application assembles into a debug APK with Gradle 8.9, AGP 8.7.3,
-  compileSdk 35, minSdk 26.
-- The offline package works with an empty environment and no system Qt, FFmpeg or libusb:
-  `--version`, `--probe` and the window start from the extracted archive, the Qt X11 plugin
-  loads from the bundle, its installer completed into a staging root, and `dpkg-deb`
-  accepted the `.deb`.
-- The download site serves the page, the APK and both packages; the two package downloads
-  match the built files by SHA-256 and support Range requests.
-
-Not verified here, because no phone or USB hardware is attached to the build machine:
-
-- The real AOA switch on the Pixel 8, the accessory handshake, and end-to-end video.
-  Your note that this Pixel answers AOA `GET_PROTOCOL` with version 2 and that Lubuntu
-  enumerates it as an accessory matches exactly what this code requires, but the code path
-  itself has not been run against your device here.
-
-## Quick start
-
-```bash
-# 1. Desktop dependencies, build, udev rule (asks for sudo once)
-sudo bash scripts/install-deps-desktop.sh
-bash scripts/build-desktop.sh
-
-# 2. Android APK (JDK 17 + Android SDK platform 35)
-ANDROID_HOME=$HOME/Android/Sdk bash scripts/build-android.sh
-#    Copy dist/PixelCast-debug.apk to the phone with any normal APK installer.
-
-# 3. Run
-desktop/build/pixelcast-desktop
-```
-
-Then: connect the cable, wait for “Connected”, press **Start Casting** on the phone, and
-accept Android's screen capture dialog.
-
-The Gradle wrapper jar is a binary file and is not stored in this repository. Use Android
-Studio, which regenerates it, or a system Gradle 8.9. `scripts/build-android.sh` handles
-both cases. The debug APK is a build output, so it is not committed either.
 
 ## Limits that come from the platform
 
@@ -183,8 +177,7 @@ desktop/                 CMake project (C++17)
   src/MainWindow.cpp     Qt 6 window, status, controls
   udev/99-pixelcast.rules
 docs/                    Protocol, installation, troubleshooting
-scripts/                 Dependency, build, offline package helpers
-site/                    Download site (Cloudflare Worker + R2)
+scripts/                 Dependency, build and run helpers
 ```
 
 ## License
