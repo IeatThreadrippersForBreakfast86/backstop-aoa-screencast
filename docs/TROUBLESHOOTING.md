@@ -93,6 +93,28 @@ If the window shows `Waiting for the phone` and never changes, the USB thread is
 scanning. `Reconnect` forces a rescan. You can also restart the application; it always
 resumes scanning.
 
+## The menu entry does nothing (start it from a terminal instead)
+
+The first 1.0.0 `.deb` had a menu entry that called `/usr/local/bin/pixelcast`, but a
+`.deb` puts the launcher in `/usr/bin`. A click on the menu icon then did nothing. The
+rebuilt package fixes this. If the old one is already installed, fix it in place:
+
+```bash
+sudo sed -i 's|^Exec=.*|Exec=/opt/pixelcast/bin/pixelcast|' \
+  /usr/share/applications/pixelcast.desktop
+```
+
+A terminal always shows the real error, so use it for any start problem:
+
+```bash
+pixelcast --version   # the launcher and its bundled libraries work
+pixelcast --probe     # no window: lists USB devices and tries the accessory interface
+pixelcast             # the window
+```
+
+If `pixelcast` prints nothing and no window appears, the shell or the menu has no
+graphical session: check that `echo $DISPLAY` is not empty.
+
 ## The offline copy stops at once
 
 | Message | Cause | Action |
