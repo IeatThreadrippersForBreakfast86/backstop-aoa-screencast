@@ -1,0 +1,82 @@
+package com.pixelcast.android
+
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
+
+/**
+ * Stream presets, persisted in SharedPreferences.
+ *
+ * The phone is usually portrait, so the preset is the longest edge of the coded frame.
+ * Aspect ratio is always preserved and both dimensions are forced to even numbers
+ * because H.264 requires it.
+ */
+object Settings {
+    const val PREFS = "pixelcast"
+
+    val resolutionLabels = arrayOf("1920 long edge", "1600 long edge", "1280 long edge", "Native display")
+    val resolutionLongEdges = intArrayOf(1920, 1600, 1280, 0)
+
+    val fpsLabels = arrayOf("30 fps", "60 fps", "90 fps")
+    val fpsValues = intArrayOf(30, 60, 90)
+
+    val bitrateLabels = arrayOf("15 Mbit/s", "20 Mbit/s", "25 Mbit/s", "30 Mbit/s")
+    val bitrateValues = intArrayOf(15_000_000, 20_000_000, 25_000_000, 30_000_000)
+
+    const val DEFAULT_RESOLUTION = 0
+    const val DEFAULT_FPS = 1
+    const val DEFAULT_BITRATE = 3
+
+    fun loadInt(context: Context, key: String, fallback: Int): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(key, fallback)
+
+    fun saveInt(context: Context, key: String, value: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(key, value).apply()
+    }
+
+    /** Coded frame size for the given long edge (0 = native display size). */
+    fun codedSize(displayWidth: Int, displayHeight: Int, longEdge: Int): Pair<Int, Int> {
+        var w = if (displayWidth > 0) displayWidth else 1080
+        var h = if (displayHeight > 0) displayHeight else 1920
+        if (longEdge > 0) {
+            val longest = maxOf(w, h)
+            if (longest > longEdge) {
+                val scale = longEdge.toDouble() / longest.toDouble()
+                w = (w * scale).toInt()
+                h = (h * scale).toInt()
+            }
+        }
+        w = (w / 2) * 2
+        h = (h / 2) * 2
+        return w.coerceAtLeast(2) to h.coerceAtLeast(2)
+    }
+
+    /** Real display size of the profile the app runs in. */
+    fun displaySize(context: Context): Pair<Int, Int> {
+        val dm = context.resources.displayMetrics
+        var w = dm.widthPixels
+        var h = dm.heightPixels
+        try {
+            val displayManager =
+                context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+            val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY)
+            if (display != null) {
+                val metrics = android.util.DisplayMetrics()
+                @Suppress("DEPRECATION")
+                display.getRealMetrics(metrics)
+                if (metrics.widthPixels > 0 && metrics.heightPixels > 0) {
+                    w = metrics.widthPixels
+                    h = metrics.heightPixels
+                }
+            }
+        } catch (_: Throwable) {
+            // Fall back to the resource metrics above.
+        }
+        if (w <= 0 || h <= 0) {
+            w = 1080
+            h = 1920
+        }
+        return w to h
+    }
+
+}
