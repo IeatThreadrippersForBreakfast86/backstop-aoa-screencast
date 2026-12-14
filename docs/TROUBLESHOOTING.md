@@ -93,6 +93,18 @@ If the window shows `Waiting for the phone` and never changes, the USB thread is
 scanning. `Reconnect` forces a rescan. You can also restart the application; it always
 resumes scanning.
 
+## The offline copy stops at once
+
+| Message | Cause | Action |
+| --- | --- | --- |
+| `version 'GLIBC_2.39' not found` | The laptop is older than Lubuntu 24.04 | Build from source with `scripts/build-desktop.sh` |
+| `Could not load the Qt platform plugin "xcb"` | `/opt/pixelcast/plugins` is missing or was moved | Install again with `sudo sh install.sh` |
+| `cannot open shared object file` | The archive was partly extracted | Extract the full archive again |
+| `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` | The udev rule is not active | Check `/etc/udev/rules.d/99-pixelcast.rules`, reload udev, replug the cable |
+
+Do not copy `bin/pixelcast-desktop` out of `/opt/pixelcast`: it needs its neighbouring
+`lib` and `plugins` directories. Start `pixelcast` instead.
+
 ## Reconnection
 
 - Cable out: the phone stops capture and releases the projection. The desktop closes the
