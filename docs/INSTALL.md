@@ -120,7 +120,50 @@ If the profile's device policy blocks MediaProjection, the phone UI shows the ex
 from Android (`SecurityException` / “Screen capture permission was not granted”) and no
 video is sent. There is no supported way for an app to bypass that policy.
 
-## 7. Uninstall
+## 7. Install on a laptop with no internet
+
+This path installs the program without `apt-get` and without the Qt, FFmpeg or libusb
+development packages. Build the package on a machine that has them:
+
+```bash
+bash scripts/build-desktop.sh
+bash scripts/make-offline-bundle.sh
+```
+
+Two files appear in `dist/`: `PixelCast-1.0.0-linux-x64-offline.tar.gz` and
+`pixelcast_1.0.0_amd64.deb`. Copy one of them to the laptop with a USB stick.
+
+Archive:
+
+```bash
+tar xzf PixelCast-1.0.0-linux-x64-offline.tar.gz
+cd PixelCast-1.0.0-linux-x64
+sudo sh install.sh
+```
+
+Debian package:
+
+```bash
+sudo apt install ./pixelcast_1.0.0_amd64.deb
+# or: sudo dpkg -i pixelcast_1.0.0_amd64.deb
+```
+
+Both install the same files:
+
+| Path | Content |
+| --- | --- |
+| `/opt/pixelcast` | Program, private libraries, Qt plugins, udev rule, APK |
+| `/usr/local/bin/pixelcast` | Launcher that sets the private library path |
+| `/usr/share/applications/pixelcast.desktop` | Menu entry |
+| `/etc/udev/rules.d/99-pixelcast.rules` | USB access rule |
+
+Unplug and replug the cable after the install, then run `pixelcast --probe`.
+
+The package needs Lubuntu 24.04 x86_64 (glibc 2.39). It downloads nothing at install time
+and nothing at run time. The phone APK inside the archive installs the same way as in
+section 4.
+
+## 8. Uninstall
 
 ```bash
 sudo rm /etc/udev/rules.d/99-pixelcast.rules

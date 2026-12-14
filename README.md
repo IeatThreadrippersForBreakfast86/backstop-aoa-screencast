@@ -49,6 +49,47 @@ codes 862×1920: a literal 1920×1080 frame would letterbox a portrait screen, s
 keeps the display aspect ratio and fixes the longest edge instead. If the phone rotates, the
 coded frame stays the same and the content is letterboxed inside it.
 
+## Offline install (no internet)
+
+The laptop needs no internet to install or to run PixelCast. Build one package on a machine
+that has the dependencies, then copy that single file to the laptop.
+
+```bash
+bash scripts/build-desktop.sh
+bash scripts/make-offline-bundle.sh
+```
+
+The second script writes two packages to `dist/`:
+
+| File | Use |
+| --- | --- |
+| `PixelCast-1.0.0-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
+| `pixelcast_1.0.0_amd64.deb` | Debian package for `apt` or `dpkg` |
+
+On the laptop:
+
+```bash
+tar xzf PixelCast-1.0.0-linux-x64-offline.tar.gz
+cd PixelCast-1.0.0-linux-x64
+sudo sh install.sh
+# or: sudo apt install ./pixelcast_1.0.0_amd64.deb
+```
+
+`install.sh` copies the program to `/opt/pixelcast`, puts the launcher at
+`/usr/local/bin/pixelcast`, adds a menu entry and installs the udev rule. The archive holds
+the program, every shared library it needs (Qt 6, FFmpeg, libusb and their dependencies),
+the Qt X11 and offscreen platform plugins, and the APK for the phone. No step downloads
+anything.
+
+A small launcher sets the private library path, and a `qt.conf` file points Qt at the
+bundled plugins, so the Qt version of the laptop does not matter.
+
+The package targets Lubuntu 24.04 x86_64: the bundled libraries need glibc 2.39. On 22.04,
+build from source with `scripts/build-desktop.sh` instead.
+
+The phone side is offline already: the APK asks for no internet permission, and you can
+install it from any file manager.
+
 ## What was verified, and what needs the phone
 
 Verified in this repository:
@@ -59,6 +100,10 @@ Verified in this repository:
   device and exits cleanly with `--probe`/`--version`.
 - The Android application assembles into a debug APK with Gradle 8.9, AGP 8.7.3,
   compileSdk 35, minSdk 26.
+- The offline package works with an empty environment and no system Qt, FFmpeg or libusb:
+  `--version`, `--probe` and the window start from the extracted archive, the Qt X11 plugin
+  loads from the bundle, its installer completed into a staging root, and `dpkg-deb`
+  accepted the `.deb`.
 
 Not verified here, because no phone or USB hardware is attached to the build machine:
 
@@ -131,7 +176,7 @@ desktop/                 CMake project (C++17)
   src/MainWindow.cpp     Qt 6 window, status, controls
   udev/99-pixelcast.rules
 docs/                    Protocol, installation, troubleshooting
-scripts/                 Dependency, build and run helpers
+scripts/                 Dependency, build, offline package helpers
 ```
 
 ## License
