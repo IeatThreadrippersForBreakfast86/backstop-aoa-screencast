@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- These strings MUST match what src/UsbAoa.cpp sends with AOA_SEND_STRING
+     before AOA_ACCESSORY_START. Order of AOA string indexes:
+     0 = manufacturer, 1 = model, 2 = description, 3 = version, 4 = URI. -->
+<resources>
+    <usb-accessory
+        manufacturer="PixelCast"
+        model="PixelCast Mirror"
+        version="2.0" />
+</resources>
