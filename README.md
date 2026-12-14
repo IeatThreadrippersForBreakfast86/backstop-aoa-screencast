@@ -8,6 +8,11 @@ pairing codes, PINs, QR codes or certificates. The physical USB connection is th
 authorization. Android's own MediaProjection consent dialog and its USB accessory dialog are
 the only prompts. They belong to Android; PixelCast adds no authentication of its own.
 
+## Downloads
+
+https://pixelcast-downloads-h7h0jt.freebuff.site — offline archive, Debian package and the
+phone APK. The site source is in [site/](site/README.md).
+
 ## Two applications
 
 | Part | Path | Stack |
@@ -104,6 +109,8 @@ Verified in this repository:
   `--version`, `--probe` and the window start from the extracted archive, the Qt X11 plugin
   loads from the bundle, its installer completed into a staging root, and `dpkg-deb`
   accepted the `.deb`.
+- The download site serves the page, the APK and both packages; the two package downloads
+  match the built files by SHA-256 and support Range requests.
 
 Not verified here, because no phone or USB hardware is attached to the build machine:
 
@@ -177,6 +184,7 @@ desktop/                 CMake project (C++17)
   udev/99-pixelcast.rules
 docs/                    Protocol, installation, troubleshooting
 scripts/                 Dependency, build, offline package helpers
+site/                    Download site (Cloudflare Worker + R2)
 ```
 
 ## License
