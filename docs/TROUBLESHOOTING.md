@@ -68,16 +68,39 @@ reports the encoder error instead of silently changing the setting. Use 60 fps.
 
 Turn the phone while casting. The picture follows the new shape in about a second: the phone
 builds a new encoder at the new size, sends a new `CONFIG`, and the desktop reopens its
-decoder and resizes its window. Android's screen capture permission is not asked again.
+decoder and sizes its window to the new shape inside the laptop screen. Android's screen
+capture permission is not asked again.
 
-- Nothing happens: the phone has **auto-rotate** off. PixelCast follows the phone, it does not
-  force an orientation. Turn auto-rotate on, or rotate the app that shows the video.
-- The window keeps the old shape: the desktop sizes its window once per shape. Press F11 for
-  fullscreen, or drag the window edge; the picture always keeps its aspect ratio.
+- Nothing happens, or the picture keeps the old shape: the phone has **auto-rotate** off,
+  or the app that shows the video stays in portrait. PixelCast follows the phone, it does
+  not force an orientation. Check the `Capture` line in the phone UI for the coded size,
+  for example `1920×864` in landscape.
 - A short freeze of about half a second at the turn is expected: the encoder is rebuilt.
 - The session no longer ends at a turn. If the new size cannot be set up, the phone keeps the
   old picture and tries again, then leaves a warning in the app text. A screen capture error
   now reads `Screen capture stopped by Android`; reconnecting needs a new capture dialog.
+
+## The desktop window is too small or too big
+
+The window sizes itself to the laptop screen: the whole window always fits inside the usable
+area of the screen (without the taskbar), and the mirrored picture gets as much of that area
+as its shape allows. It repeats this after every rotation, because a landscape phone needs a
+wide window. The window is centred on the screen each time it sizes itself. Press F11 for
+fullscreen, which ignores the phone shape, or drag the window edge; the picture always keeps
+its aspect ratio.
+
+If the window is still small, check the screen area that the window manager gives to
+applications: `xdpyinfo | grep dimensions` and `xrandr` show the real resolution. A screen
+with 768 lines leaves about 500 lines for a portrait phone after the status bar and the
+controls.
+
+## The phone still behaves like the old version
+
+The phone UI shows the app version under the title, for example
+`USB screen mirroring · AOA 2.0 · v1.1.2`, and the desktop header shows `app 1.1.2`. If the
+numbers differ, copy the new APK to the phone again and install it over the old one. The
+Android package installer keeps the old version when the file was cached by the browser;
+the download page uses a file name with the version in it for that reason.
 
 ## Image is black, frozen or has colour bands
 

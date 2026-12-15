@@ -15,7 +15,7 @@
 set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=1.1.1
+VERSION=1.1.2
 NAME="PixelCast-$VERSION-linux-x64"
 BIN=${1:-"$ROOT/desktop/build/pixelcast-desktop"}
 OUT=${OUT:-"$ROOT/dist"}
@@ -187,7 +187,7 @@ check_bundle
 printf 'PixelCast Desktop %s\n' "$VERSION" > "$STAGE/VERSION"
 
 cat > "$STAGE/README-OFFLINE.txt" <<'HELP'
-PixelCast Desktop 1.1.1 - offline package
+PixelCast Desktop 1.1.2 - offline package
 =========================================
 
 This package runs without internet. It holds the program, its private
@@ -198,12 +198,12 @@ Target system
   against glibc 2.39. On an older release, build from source instead.
 
 Install
-  tar xzf PixelCast-1.1.1-linux-x64-offline.tar.gz
-  cd PixelCast-1.1.1-linux-x64
+  tar xzf PixelCast-1.1.2-linux-x64-offline.tar.gz
+  cd PixelCast-1.1.2-linux-x64
   sudo sh install.sh
 
   Or, with the .deb:
-  sudo apt install ./pixelcast_1.1.1_amd64.deb
+  sudo apt install ./pixelcast_1.1.2_amd64.deb
 
 Install places
   /opt/pixelcast            program and libraries

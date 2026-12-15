@@ -4,7 +4,7 @@
 #include <QPaintEvent>
 
 VideoWidget::VideoWidget(QWidget* parent) : QWidget(parent) {
-    setMinimumSize(320, 420);
+    setMinimumSize(240, 180);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setAutoFillBackground(false);
     message_ = QStringLiteral("Connect the Pixel 8 with the USB cable");

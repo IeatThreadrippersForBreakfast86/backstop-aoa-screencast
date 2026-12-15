@@ -50,14 +50,21 @@ class CaptureService : Service() {
         private const val RECONFIGURE_DELAY_MS = 300L
 
         /** Attempts to rebuild the stream at a new shape before keeping the current one. */
-        private const val MAX_RECONFIGURE_ATTEMPTS = 6
+        private const val MAX_RECONFIGURE_ATTEMPTS = 12
     }
 
     private val handler = Handler(Looper.getMainLooper())
 
     private var projection: MediaProjection? = null
     private var projectionCallback: MediaProjection.Callback? = null
-    private var encoder: VideoEncoder? = null
+
+    /** The encoder whose frames go to the desktop. Written on main, read by every thread. */
+    @Volatile private var encoder: VideoEncoder? = null
+
+    /** The encoder being prepared for a rotation; not live until the display feeds it. */
+    @Volatile private var pendingEncoder: VideoEncoder? = null
+    @Volatile private var pendingCsd: ByteArray? = null
+
     private var virtualDisplay: VirtualDisplay? = null
 
     private var codedWidth = 0
@@ -259,23 +266,15 @@ class CaptureService : Service() {
 
         val startWidth = codedWidth
         val startHeight = codedHeight
-        val videoEncoder = VideoEncoder(
-            width = startWidth,
-            height = startHeight,
-            fps = codedFps,
-            bitrate = codedBitrate,
-            onCsd = { csd -> onCodecConfig(csd, startWidth, startHeight) },
-            onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
-                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release, startWidth, startHeight)
-            },
-            onError = { message -> fail(message) }
-        )
+        val videoEncoder = createEncoder(startWidth, startHeight)
+        // Live before start(): the codec reports its first CONFIG from its own thread.
+        encoder = videoEncoder
         val encoderError = videoEncoder.start()
         if (encoderError != null) {
+            encoder = null
             fail(encoderError)
             return
         }
-        encoder = videoEncoder
 
         val surface = videoEncoder.inputSurface
         if (surface == null) {
@@ -400,6 +399,64 @@ class CaptureService : Service() {
     }
 
     /**
+     * Builds an encoder whose callbacks belong to the live stream only.
+     *
+     * A rotation keeps two encoders alive for a moment. Frames and CONFIG messages from a
+     * replaced encoder are dropped instead of reaching the desktop with the wrong shape, an
+     * error from an encoder that never went live is ignored, and an error from the live one
+     * still ends the session. The codec calls these callbacks from its drain thread.
+     */
+    private fun createEncoder(width: Int, height: Int): VideoEncoder {
+        var self: VideoEncoder? = null
+        val created = VideoEncoder(
+            width = width,
+            height = height,
+            fps = codedFps,
+            bitrate = codedBitrate,
+            onCsd = { csd ->
+                val source = self
+                when {
+                    source == null -> {}
+                    source === encoder -> onCodecConfig(csd, width, height)
+                    source === pendingEncoder -> pendingCsd = csd
+                }
+            },
+            onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
+                val source = self
+                if (source != null && source === encoder) {
+                    onEncodedFrame(
+                        seq, keyframe, ptsUs, buffer, length, release, width, height
+                    )
+                } else {
+                    release()
+                }
+            },
+            onError = { message ->
+                val source = self
+                if (source != null) {
+                    handler.post { handleEncoderError(source, message) }
+                }
+            }
+        )
+        self = created
+        return created
+    }
+
+    private fun handleEncoderError(source: VideoEncoder, message: String) {
+        if (source === pendingEncoder && source !== encoder) {
+            // The encoder prepared for a rotation failed before it went live. The rebuild
+            // sees the failure and the current stream keeps running.
+            Log.w(TAG, "new encoder failed during a rotation: $message")
+            return
+        }
+        if (source !== encoder) {
+            Log.w(TAG, "ignoring an error from a replaced encoder: $message")
+            return
+        }
+        fail(message)
+    }
+
+    /**
      * Rebuilds the encoder at the new shape and moves the existing virtual display onto it.
      *
      * Android 14 allows one createVirtualDisplay() call per projection, so the virtual display
@@ -425,26 +482,22 @@ class CaptureService : Service() {
         val previous = encoder
         val previousSurface = previous?.inputSurface
 
-        val next = VideoEncoder(
-            width = newWidth,
-            height = newHeight,
-            fps = codedFps,
-            bitrate = codedBitrate,
-            onCsd = { csd -> onCodecConfig(csd, newWidth, newHeight) },
-            onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
-                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release, newWidth, newHeight)
-            },
-            onError = { message -> fail(message) }
-        )
+        // The new encoder is prepared first. Its CONFIG is held back until the display can
+        // feed it, so the desktop never hears about a shape that does not arrive.
+        pendingCsd = null
+        val next = createEncoder(newWidth, newHeight)
+        pendingEncoder = next
         val error = next.start()
         val surface = next.inputSurface
-        if (error != null || surface == null) {
-            reconfiguring = false
+        if (error != null || surface == null || next.hasFailed()) {
+            pendingEncoder = null
+            pendingCsd = null
             try {
                 next.stop()
             } catch (_: Throwable) {
             }
             Log.w(TAG, "encoder for ${newWidth}x$newHeight did not start: ${error ?: "no surface"}")
+            reconfiguring = false
             return false
         }
 
@@ -454,6 +507,8 @@ class CaptureService : Service() {
         } catch (t: Throwable) {
             Log.w(TAG, "cannot move the display to ${newWidth}x$newHeight", t)
             restoreDisplay(display, previousSurface)
+            pendingEncoder = null
+            pendingCsd = null
             try {
                 next.stop()
             } catch (_: Throwable) {
@@ -462,7 +517,28 @@ class CaptureService : Service() {
             return false
         }
 
+        if (next.hasFailed() || !CastState.casting) {
+            Log.w(TAG, "new encoder failed while switching to ${newWidth}x$newHeight")
+            restoreDisplay(display, previousSurface)
+            pendingEncoder = null
+            pendingCsd = null
+            try {
+                next.stop()
+            } catch (_: Throwable) {
+            }
+            reconfiguring = false
+            return false
+        }
+
+        // The display renders into the new encoder now. Its CONFIG goes out before any frame
+        // at the new shape, because the queue is first in first out.
+        val csd = pendingCsd
+        pendingCsd = null
+        if (csd != null && csd.isNotEmpty()) {
+            onCodecConfig(csd, newWidth, newHeight)
+        }
         encoder = next
+        pendingEncoder = null
         codedWidth = newWidth
         codedHeight = newHeight
         CastState.width = newWidth
@@ -470,7 +546,8 @@ class CaptureService : Service() {
         displayWidth = newDisplayWidth
         displayHeight = newDisplayHeight
 
-        // The display no longer uses the old surface, so the old codec may go.
+        // The display no longer uses the old surface, so the old codec may go. Whatever it
+        // still produces is ignored: it is no longer the live encoder.
         try {
             previous?.stop()
         } catch (t: Throwable) {
@@ -588,6 +665,8 @@ class CaptureService : Service() {
         handler.removeCallbacks(statsTick)
 
         val wasCasting = CastState.casting
+        // The phone UI shows why the last session ended, so a stop by Android is visible.
+        if (wasCasting) CastState.lastError = reason
         // Stop accepting frames, drop the queued ones and let the writer finish the frame
         // it is sending. Only then may the codec release its output buffers.
         CastState.casting = false
@@ -598,6 +677,8 @@ class CaptureService : Service() {
 
         val videoEncoder = encoder
         encoder = null
+        pendingEncoder = null
+        pendingCsd = null
         try {
             videoEncoder?.stop()
         } catch (t: Throwable) {

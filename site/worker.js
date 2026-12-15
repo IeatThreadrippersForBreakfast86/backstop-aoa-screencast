@@ -80,6 +80,13 @@ export default {
     }
 
     // --- page and small assets -------------------------------------------
-    return env.ASSETS.fetch(request);
+    const asset = await env.ASSETS.fetch(request);
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      // The page lists the current version and file names: never serve it from a cache.
+      const headers = new Headers(asset.headers);
+      headers.set("Cache-Control", "no-cache");
+      return new Response(asset.body, { status: asset.status, headers });
+    }
+    return asset;
   },
 };

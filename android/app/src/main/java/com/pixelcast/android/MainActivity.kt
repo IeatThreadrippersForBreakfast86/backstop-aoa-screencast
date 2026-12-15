@@ -284,7 +284,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "USB screen mirroring · AOA 2.0"
+            text = "USB screen mirroring · AOA 2.0 · v${Link.APP_VERSION}"
             setTextColor(getColor(R.color.text_secondary))
             textSize = 13f
             setPadding(0, dp(2), 0, dp(18))

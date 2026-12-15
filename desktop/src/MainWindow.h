@@ -5,6 +5,7 @@
 #include "CastSession.h"
 
 class QLabel;
+class QShowEvent;
 class QWidget;
 class VideoWidget;
 
@@ -17,6 +18,7 @@ public:
 protected:
     void keyPressEvent(QKeyEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private slots:
     void onFrame(pc::FrameRef frame);
@@ -26,7 +28,10 @@ private:
     void buildUi();
     void toggleFullscreen();
     void applyFullscreen(bool fullscreen);
-    /** Sizes the window to the shape of the stream, so a landscape phone fills it. */
+    /**
+     * Sizes the window so the whole window fits on the laptop screen and the video area
+     * gets the most room the screen allows, at the shape of the stream.
+     */
     void fitWindowToStream(int streamWidth, int streamHeight);
 
     VideoWidget* video_ = nullptr;
@@ -44,4 +49,5 @@ private:
     pc::CastSession* session_ = nullptr;
     int streamWidth_ = 0;
     int streamHeight_ = 0;
+    bool placed_ = false;
 };

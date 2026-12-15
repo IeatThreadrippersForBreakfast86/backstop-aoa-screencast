@@ -96,8 +96,14 @@ keeps the display aspect ratio and fixes the longest edge instead.
 Turn the phone while casting and the stream follows it. The same 1920 preset codes 1920×862
 in landscape, so a landscape video fills the frame instead of sitting in black bars. The
 phone rebuilds the encoder at the new shape and sends a new `CONFIG`; the desktop reopens
-its decoder and resizes its window to the new shape. Rotation back to portrait works the
-same way. Nothing is stored: the projection consent stays valid for the whole session.
+its decoder and sizes its window to the new shape inside the laptop screen. Rotation back to
+portrait works the same way. Nothing is stored: the projection consent stays valid for the
+whole session.
+
+The desktop window always fits the screen: it opens at the largest size the usable screen
+area allows for the phone's shape, centred, and it does that again after a rotation. The
+mirrored picture fills the rest of the window and keeps its aspect ratio when you drag the
+window edge. F11 is fullscreen.
 
 Android 14 allows one `createVirtualDisplay()` call per projection, so the phone keeps its
 virtual display and calls `resize()` and `setSurface()` on it. Asking for a second virtual
@@ -117,16 +123,16 @@ The second script writes two packages to `dist/`:
 
 | File | Use |
 | --- | --- |
-| `PixelCast-1.1.1-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
-| `pixelcast_1.1.1_amd64.deb` | Debian package for `apt` or `dpkg` |
+| `PixelCast-1.1.2-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
+| `pixelcast_1.1.2_amd64.deb` | Debian package for `apt` or `dpkg` |
 
 On the laptop:
 
 ```bash
-tar xzf PixelCast-1.1.1-linux-x64-offline.tar.gz
-cd PixelCast-1.1.1-linux-x64
+tar xzf PixelCast-1.1.2-linux-x64-offline.tar.gz
+cd PixelCast-1.1.2-linux-x64
 sudo sh install.sh
-# or: sudo apt install ./pixelcast_1.1.1_amd64.deb
+# or: sudo apt install ./pixelcast_1.1.2_amd64.deb
 ```
 
 `install.sh` copies the program to `/opt/pixelcast`, puts the launcher at

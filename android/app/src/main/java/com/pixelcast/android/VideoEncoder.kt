@@ -38,9 +38,17 @@ class VideoEncoder(
     private var codec: MediaCodec? = null
     private var drainThread: Thread? = null
     private val running = AtomicBoolean(false)
+    private val errorOnce = AtomicBoolean(false)
 
     var inputSurface: Surface? = null
         private set
+
+    /** True once the encoder reported an error. */
+    fun hasFailed(): Boolean = errorOnce.get()
+
+    private fun notifyError(message: String) {
+        if (errorOnce.compareAndSet(false, true)) onError(message)
+    }
 
     /** Returns null on success or a human readable error. */
     fun start(): String? {
@@ -161,7 +169,7 @@ class VideoEncoder(
             val index = try {
                 c.dequeueOutputBuffer(info, 10_000)
             } catch (t: Throwable) {
-                if (running.get()) onError("Encoder failed: ${t.javaClass.simpleName}: ${t.message}")
+                if (running.get()) notifyError("Encoder failed: ${t.javaClass.simpleName}: ${t.message}")
                 break
             }
             when {
@@ -208,7 +216,7 @@ class VideoEncoder(
                             onFrame(sequence, keyframe, info.presentationTimeUs, slice, info.size, release)
                         } catch (t: Throwable) {
                             release()
-                            onError("Frame dispatch failed: ${t.message}")
+                            notifyError("Frame dispatch failed: ${t.message}")
                         }
                         sequence++
                     }
