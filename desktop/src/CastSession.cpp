@@ -218,6 +218,8 @@ void Worker::publishStats(qint64 now) {
     out.dropped = dropped_;
     out.frames = decodedFrames_;
     out.streaming = streaming_;
+    out.width = streaming_ ? width_ : 0;
+    out.height = streaming_ ? height_ : 0;
     emit stats(out);
 }
 
@@ -440,11 +442,13 @@ void Worker::handleConfig(const uint8_t* payload, uint32_t length) {
     streaming_ = true;
     lastError_.clear();
     lastFrameAt_ = monoUs();
+    // A CONFIG also arrives when the phone rotates, so this reports the new shape.
     setStatus(QStringLiteral("Streaming %1×%2 @ %3 fps, %4 Mbit/s")
                   .arg(width)
                   .arg(height)
                   .arg(fps)
                   .arg(bitrate / 1000000));
+    publishStats(monoUs());
 }
 
 void Worker::handleVideo(const uint8_t* payload, uint32_t length) {
