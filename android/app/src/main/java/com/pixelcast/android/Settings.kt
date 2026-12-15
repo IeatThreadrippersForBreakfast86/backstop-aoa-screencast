@@ -7,8 +7,9 @@ import android.view.Display
 /**
  * Stream presets, persisted in SharedPreferences.
  *
- * The phone is usually portrait, so the preset is the longest edge of the coded frame.
- * Aspect ratio is always preserved and both dimensions are forced to even numbers
+ * The preset is the longest edge of the coded frame, so the same setting gives a portrait
+ * frame (862×1920) or a landscape one (1920×862) when the phone turns. The aspect ratio of
+ * the current display is always preserved and both dimensions are forced to even numbers
  * because H.264 requires it.
  */
 object Settings {
@@ -34,7 +35,10 @@ object Settings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(key, value).apply()
     }
 
-    /** Coded frame size for the given long edge (0 = native display size). */
+    /**
+     * Coded frame size for the given long edge (0 = native display size).
+     * The result follows the orientation of the display size that is passed in.
+     */
     fun codedSize(displayWidth: Int, displayHeight: Int, longEdge: Int): Pair<Int, Int> {
         var w = if (displayWidth > 0) displayWidth else 1080
         var h = if (displayHeight > 0) displayHeight else 1920
