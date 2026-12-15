@@ -11,7 +11,7 @@ Static page plus an R2 bucket that serves the two large packages.
 | Path | Served from | Size |
 | --- | --- | --- |
 | `/` | `public/index.html` | 5 KB |
-| `/PixelCast-1.1.2.apk` | `public/PixelCast-1.1.2.apk` (static asset) | 875 KB |
+| `/PixelCast-1.1.2.apk` | `public/PixelCast-1.1.2.apk` (static asset) | 845 KB |
 | `/download/PixelCast-1.1.2-linux-x64-offline.tar.gz` | R2 key of the same name | 67 MB |
 | `/download/pixelcast_1.1.2_amd64.deb` | R2 key of the same name | 55 MB |
 
