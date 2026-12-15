@@ -83,26 +83,28 @@
     <div>
       <h3>Offline package (archive)</h3>
       <p>The program, every library it needs, the Qt X11 plugin, the udev rule and the phone APK. Runs with no internet.</p>
-      <div class="meta">PixelCast-1.1.0-linux-x64-offline.tar.gz · 67 MB · x86_64</div>
+      <div class="meta">PixelCast-1.1.1-linux-x64-offline.tar.gz · 67 MB · x86_64</div>
     </div>
-    <a class="btn" href="/download/PixelCast-1.1.0-linux-x64-offline.tar.gz">Download</a>
+    <a class="btn" href="/download/PixelCast-1.1.1-linux-x64-offline.tar.gz">Download</a>
   </div>
 
   <div class="card">
     <div>
       <h3>Offline package (Debian)</h3>
       <p>Same files as the archive, as a package for <code>apt</code> or <code>dpkg</code>.</p>
-      <div class="meta">pixelcast_1.1.0_amd64.deb · 55 MB · amd64</div>
+      <div class="meta">pixelcast_1.1.1_amd64.deb · 55 MB · amd64</div>
     </div>
-    <a class="btn" href="/download/pixelcast_1.1.0_amd64.deb">Download</a>
+    <a class="btn" href="/download/pixelcast_1.1.1_amd64.deb">Download</a>
   </div>
 
-  <h2>New in 1.1.0</h2>
+  <h2>New in 1.1.1</h2>
 
   <p class="note">
-    Landscape. Turn the phone while casting and the picture follows: the stream takes the new
-    shape (1920×862 in landscape) and the laptop window resizes to match. No new screen capture
-    dialog. Install both files again to get it, because the phone and the laptop must agree.
+    Landscape, fixed. In 1.1.0 a rotation could end the casting session, for example when a
+    video app turned the screen sideways. The phone now keeps the old picture running until the
+    new size works, and a failed switch never stops the stream. Turn the phone while casting and
+    the picture follows the new shape (1920×862 in landscape). Install both files again, because
+    the phone and the laptop must agree.
   </p>
 
   <h2>Phone — Android app</h2>
@@ -111,18 +113,18 @@
     <div>
       <h3>PixelCast for Android</h3>
       <p>Tap the file on the phone to install it. Allow installs from the file manager when Android asks.</p>
-      <div class="meta">PixelCast-debug.apk · 843 KB · API 26+</div>
+      <div class="meta">PixelCast-debug.apk · 844 KB · API 26+ · version 1.1.1 (2)</div>
     </div>
     <a class="btn" href="/PixelCast-debug.apk" download>Download</a>
   </div>
 
   <h2>Install the laptop side</h2>
-  <pre>tar xzf PixelCast-1.1.0-linux-x64-offline.tar.gz
-cd PixelCast-1.1.0-linux-x64
+  <pre>tar xzf PixelCast-1.1.1-linux-x64-offline.tar.gz
+cd PixelCast-1.1.1-linux-x64
 sudo sh install.sh
 
 # or the Debian package
-sudo apt install ./pixelcast_1.1.0_amd64.deb</pre>
+sudo apt install ./pixelcast_1.1.1_amd64.deb</pre>
   <p class="note">
     Needs Lubuntu 24.04 x86_64 (glibc 2.39). Unplug and replug the USB cable after the
     install, then run <code>pixelcast --probe</code> and <code>pixelcast</code>.
@@ -130,13 +132,13 @@ sudo apt install ./pixelcast_1.1.0_amd64.deb</pre>
   </p>
 
   <h2>Checksums</h2>
-  <pre class="sums">eb0e68c037192ed7daa5499feebee1ddf1541ce5f805edfc52f0c4b9a2044838  PixelCast-1.1.0-linux-x64-offline.tar.gz
-8981462b29c1a3c2ede83f9eb1ab6bad1f18ebd3de3d14e1b04f5e1c7d0093fb  pixelcast_1.1.0_amd64.deb
-dc50a1d24b5f55446ccbd653adf054dde75c12dba55a65736dc0ea8309582798  PixelCast-debug.apk</pre>
+  <pre class="sums">cc93448ef2d6b7d4b2739f573429f9bdd06ec5fe6b32e2c7bd327645d9d0a424  PixelCast-1.1.1-linux-x64-offline.tar.gz
+905302dd89207bd7cc8012de1b6460cbcab28036cebd870cae10a8d14121d0e4  pixelcast_1.1.1_amd64.deb
+3bb4bfc02215dee640b096167625fc68f26f79e625cdc6c458f685125948de3a  PixelCast-debug.apk</pre>
   <p class="meta">SHA-256. Check with <code>sha256sum &lt;file&gt;</code>.</p>
 
   <footer>
-    PixelCast 1.1.0 · MIT licence · the protocol is documented in the repository
+    PixelCast 1.1.1 · MIT licence · the protocol is documented in the repository
     (<code>docs/PROTOCOL.md</code>).
   </footer>
 </div>

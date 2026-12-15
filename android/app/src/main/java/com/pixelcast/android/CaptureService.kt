@@ -20,6 +20,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.view.Surface
 import java.nio.ByteBuffer
 
 /**
@@ -47,6 +48,9 @@ class CaptureService : Service() {
 
         /** A rotation animation fires many callbacks; reconfigure once it has settled. */
         private const val RECONFIGURE_DELAY_MS = 300L
+
+        /** Attempts to rebuild the stream at a new shape before keeping the current one. */
+        private const val MAX_RECONFIGURE_ATTEMPTS = 6
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -70,6 +74,9 @@ class CaptureService : Service() {
     private var displayManager: DisplayManager? = null
     private var reconfiguring = false
     private var reconfigureAttempts = 0
+
+    // Size the system reported for the captured display; it can arrive before the metrics.
+    private var reportedDisplaySize: Pair<Int, Int>? = null
 
     private var lastBytes = 0L
     private var lastStatsAt = 0L
@@ -96,10 +103,7 @@ class CaptureService : Service() {
 
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != android.view.Display.DEFAULT_DISPLAY) return
-            if (!CastState.casting) return
-            handler.removeCallbacks(reconfigureTick)
-            reconfigureAttempts = 0
-            handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
+            scheduleReconfigure()
         }
     }
 
@@ -234,6 +238,15 @@ class CaptureService : Service() {
             override fun onStop() {
                 finishCasting("Screen capture stopped by Android")
             }
+
+            // Android 14+ reports a change of the captured region here. The display
+            // listener below covers older versions and app window changes.
+            override fun onCapturedContentResize(width: Int, height: Int) {
+                if (width > 0 && height > 0) {
+                    reportedDisplaySize = width to height
+                    scheduleReconfigure()
+                }
+            }
         }
         projectionCallback = callback
         mediaProjection.registerCallback(callback, handler)
@@ -244,14 +257,16 @@ class CaptureService : Service() {
         lastStatsAt = SystemClock.elapsedRealtime()
         CastState.begin(codedWidth, codedHeight, codedFps, codedBitrate)
 
+        val startWidth = codedWidth
+        val startHeight = codedHeight
         val videoEncoder = VideoEncoder(
-            width = codedWidth,
-            height = codedHeight,
+            width = startWidth,
+            height = startHeight,
             fps = codedFps,
             bitrate = codedBitrate,
-            onCsd = { csd -> onCodecConfig(csd) },
+            onCsd = { csd -> onCodecConfig(csd, startWidth, startHeight) },
             onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
-                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release)
+                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release, startWidth, startHeight)
             },
             onError = { message -> fail(message) }
         )
@@ -313,20 +328,47 @@ class CaptureService : Service() {
         }
     }
 
+    /** A display change, a resize report or a rotation all come here, once each burst. */
+    private fun scheduleReconfigure() {
+        if (!CastState.casting) return
+        handler.removeCallbacks(reconfigureTick)
+        reconfigureAttempts = 0
+        handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
+    }
+
+    /** The captured display size: the size the system reported when it is plausible. */
+    private fun currentDisplayGeometry(): Pair<Int, Int> {
+        val reported = reportedDisplaySize
+        reportedDisplaySize = null
+        if (reported != null && reported.first >= 320 && reported.second >= 320 &&
+            reported.first <= 8192 && reported.second <= 8192
+        ) {
+            return reported
+        }
+        return Settings.displaySize(this)
+    }
+
     /**
      * Called once the display has settled after a rotation. The display metrics can lag the
      * callback by a frame or two, so read them again and retry briefly when they still show
-     * the old geometry.
+     * the old geometry. A failure never ends the session: the current stream keeps running.
      */
     private fun applyDisplayGeometry() {
         if (!CastState.casting) return
-        val (width, height) = Settings.displaySize(this)
-        val unchanged = width == displayWidth && height == displayHeight
-        if (unchanged || reconfiguring) {
-            if (reconfigureAttempts < 2) {
-                reconfigureAttempts++
-                handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
-            }
+        try {
+            applyDisplayGeometryOnce()
+        } catch (t: Throwable) {
+            Log.w(TAG, "rotation check failed", t)
+            retryGeometry()
+        }
+    }
+
+    private fun applyDisplayGeometryOnce() {
+        if (!CastState.casting) return
+        val (width, height) = currentDisplayGeometry()
+        if (width == displayWidth && height == displayHeight) {
+            // The system has not settled on the new size yet.
+            retryGeometry()
             return
         }
 
@@ -335,9 +377,26 @@ class CaptureService : Service() {
             // The display changed but the coded frame is the same size; nothing to rebuild.
             displayWidth = width
             displayHeight = height
+            reconfigureAttempts = 0
             return
         }
-        restartForGeometry(width, height, codedW, codedH)
+        if (reconfiguring) return
+
+        if (restartForGeometry(width, height, codedW, codedH)) {
+            reconfigureAttempts = 0
+        } else {
+            retryGeometry()
+        }
+    }
+
+    private fun retryGeometry() {
+        if (reconfigureAttempts >= MAX_RECONFIGURE_ATTEMPTS) {
+            reconfigureAttempts = 0
+            Log.w(TAG, "giving up on the new display geometry for now")
+            return
+        }
+        reconfigureAttempts++
+        handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
     }
 
     /**
@@ -346,39 +405,34 @@ class CaptureService : Service() {
      * Android 14 allows one createVirtualDisplay() call per projection, so the virtual display
      * is resized and given a new surface instead of being recreated. The projection token and
      * the user's consent stay valid.
+     *
+     * Order matters. The new encoder starts first, then the display is resized and moved to
+     * the new surface, and only then is the old encoder released: a virtual display whose
+     * surface is released first stops the whole projection. Any failure here keeps the
+     * current stream and is retried, so a rotation can never end the cast.
      */
     private fun restartForGeometry(
         newDisplayWidth: Int,
         newDisplayHeight: Int,
         newWidth: Int,
         newHeight: Int
-    ) {
-        val display = virtualDisplay ?: return
+    ): Boolean {
+        val display = virtualDisplay ?: return false
         reconfiguring = true
 
         // Queued frames describe the old geometry, which the desktop is about to forget.
         Link.flushVideoFrames()
         val previous = encoder
-        encoder = null
-        try {
-            previous?.stop()
-        } catch (t: Throwable) {
-            Log.w(TAG, "old encoder stop failed", t)
-        }
-
-        codedWidth = newWidth
-        codedHeight = newHeight
-        CastState.width = newWidth
-        CastState.height = newHeight
+        val previousSurface = previous?.inputSurface
 
         val next = VideoEncoder(
             width = newWidth,
             height = newHeight,
             fps = codedFps,
             bitrate = codedBitrate,
-            onCsd = { csd -> onCodecConfig(csd) },
+            onCsd = { csd -> onCodecConfig(csd, newWidth, newHeight) },
             onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
-                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release)
+                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release, newWidth, newHeight)
             },
             onError = { message -> fail(message) }
         )
@@ -390,25 +444,54 @@ class CaptureService : Service() {
                 next.stop()
             } catch (_: Throwable) {
             }
-            fail(error ?: "Encoder did not provide an input surface.")
-            return
+            Log.w(TAG, "encoder for ${newWidth}x$newHeight did not start: ${error ?: "no surface"}")
+            return false
         }
-        encoder = next
 
         try {
             display.resize(newWidth, newHeight, displayDensity)
             display.setSurface(surface)
         } catch (t: Throwable) {
+            Log.w(TAG, "cannot move the display to ${newWidth}x$newHeight", t)
+            restoreDisplay(display, previousSurface)
+            try {
+                next.stop()
+            } catch (_: Throwable) {
+            }
             reconfiguring = false
-            fail("Cannot follow the rotation: ${t.javaClass.simpleName}: ${t.message}")
-            return
+            return false
         }
 
+        encoder = next
+        codedWidth = newWidth
+        codedHeight = newHeight
+        CastState.width = newWidth
+        CastState.height = newHeight
         displayWidth = newDisplayWidth
         displayHeight = newDisplayHeight
+
+        // The display no longer uses the old surface, so the old codec may go.
+        try {
+            previous?.stop()
+        } catch (t: Throwable) {
+            Log.w(TAG, "old encoder stop failed", t)
+        }
+
         reconfiguring = false
         updateNotification()
         Log.i(TAG, "rotation: now casting ${newWidth}x$newHeight")
+        return true
+    }
+
+    /** Puts the display back on the previous size and surface after a failed switch. */
+    private fun restoreDisplay(display: VirtualDisplay, surface: Surface?) {
+        if (surface == null) return
+        try {
+            display.resize(codedWidth, codedHeight, displayDensity)
+            display.setSurface(surface)
+        } catch (t: Throwable) {
+            Log.w(TAG, "cannot restore the previous geometry", t)
+        }
     }
 
     private fun getResultData(intent: Intent): Intent? {
@@ -420,11 +503,11 @@ class CaptureService : Service() {
         }
     }
 
-    private fun onCodecConfig(csd: ByteArray) {
+    private fun onCodecConfig(csd: ByteArray, width: Int, height: Int) {
         if (csd.isEmpty()) return
         Link.sendMessage(
             Protocol.MSG_CONFIG,
-            Protocol.configPayload(codedWidth, codedHeight, codedFps, codedBitrate, csd)
+            Protocol.configPayload(width, height, codedFps, codedBitrate, csd)
         )
     }
 
@@ -434,7 +517,9 @@ class CaptureService : Service() {
         ptsUs: Long,
         buffer: ByteBuffer,
         length: Int,
-        release: () -> Unit
+        release: () -> Unit,
+        width: Int,
+        height: Int
     ) {
         if (!CastState.casting) {
             release()
@@ -451,7 +536,7 @@ class CaptureService : Service() {
         val crc = Protocol.crc32Of(buffer, length)
         val flags = if (keyframe) Protocol.VIDEO_FLAG_KEYFRAME else 0
         val videoHeader = Protocol.videoHeader(
-            seq, flags, ptsUs, codedWidth, codedHeight, length, crc
+            seq, flags, ptsUs, width, height, length, crc
         )
         val messageHeader = Protocol.header(
             Protocol.MSG_VIDEO,
@@ -485,7 +570,12 @@ class CaptureService : Service() {
     private fun fail(message: String) {
         Log.e(TAG, message)
         CastState.lastError = message
-        finishCasting(message)
+        // The encoder calls this from its own thread; teardown belongs to the main thread.
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            finishCasting(message)
+        } else {
+            handler.post { finishCasting(message) }
+        }
     }
 
     private fun finishCasting(reason: String) {
@@ -493,6 +583,8 @@ class CaptureService : Service() {
         finishing = true
         stopWatchingDisplay()
         reconfiguring = false
+        reconfigureAttempts = 0
+        reportedDisplaySize = null
         handler.removeCallbacks(statsTick)
 
         val wasCasting = CastState.casting

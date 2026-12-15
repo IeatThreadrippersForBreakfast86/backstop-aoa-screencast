@@ -436,8 +436,14 @@ void Worker::handleConfig(const uint8_t* payload, uint32_t length) {
 
     std::string error;
     if (!decoder_.open(csdSize > 0 ? payload + 20 : nullptr, csdSize, error)) {
-        fail(QStringLiteral("Decoder failed: %1").arg(QString::fromStdString(error)));
-        return;
+        // A CSD the decoder rejects must not freeze the picture. The encoder repeats SPS/PPS
+        // in front of every keyframe, so FFmpeg can configure itself from the stream.
+        std::string retryError;
+        if (!decoder_.open(nullptr, 0, retryError)) {
+            fail(QStringLiteral("Decoder failed: %1")
+                     .arg(QString::fromStdString(error + "; " + retryError)));
+            return;
+        }
     }
     streaming_ = true;
     lastError_.clear();

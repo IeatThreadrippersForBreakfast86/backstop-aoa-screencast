@@ -75,6 +75,9 @@ decoder and resizes its window. Android's screen capture permission is not asked
 - The window keeps the old shape: the desktop sizes its window once per shape. Press F11 for
   fullscreen, or drag the window edge; the picture always keeps its aspect ratio.
 - A short freeze of about half a second at the turn is expected: the encoder is rebuilt.
+- The session no longer ends at a turn. If the new size cannot be set up, the phone keeps the
+  old picture and tries again, then leaves a warning in the app text. A screen capture error
+  now reads `Screen capture stopped by Android`; reconnecting needs a new capture dialog.
 
 ## Image is black, frozen or has colour bands
 

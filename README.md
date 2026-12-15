@@ -117,16 +117,16 @@ The second script writes two packages to `dist/`:
 
 | File | Use |
 | --- | --- |
-| `PixelCast-1.1.0-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
-| `pixelcast_1.1.0_amd64.deb` | Debian package for `apt` or `dpkg` |
+| `PixelCast-1.1.1-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
+| `pixelcast_1.1.1_amd64.deb` | Debian package for `apt` or `dpkg` |
 
 On the laptop:
 
 ```bash
-tar xzf PixelCast-1.1.0-linux-x64-offline.tar.gz
-cd PixelCast-1.1.0-linux-x64
+tar xzf PixelCast-1.1.1-linux-x64-offline.tar.gz
+cd PixelCast-1.1.1-linux-x64
 sudo sh install.sh
-# or: sudo apt install ./pixelcast_1.1.0_amd64.deb
+# or: sudo apt install ./pixelcast_1.1.1_amd64.deb
 ```
 
 `install.sh` copies the program to `/opt/pixelcast`, puts the launcher at
