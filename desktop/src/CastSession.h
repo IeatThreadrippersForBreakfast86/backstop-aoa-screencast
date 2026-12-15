@@ -28,6 +28,9 @@ struct SessionStats {
     int dropped = 0;
     qint64 frames = 0;
     bool streaming = false;
+    // Size of the coded frame. It changes when the phone rotates.
+    int width = 0;
+    int height = 0;
 };
 
 class Worker;

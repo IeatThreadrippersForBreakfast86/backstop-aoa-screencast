@@ -4,6 +4,8 @@
 
 #include <QCloseEvent>
 #include <QGridLayout>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -154,6 +156,32 @@ void MainWindow::onFrame(pc::FrameRef frame) {
     video_->setFrame(frame);
 }
 
+void MainWindow::fitWindowToStream(int streamWidth, int streamHeight) {
+    if (streamWidth <= 0 || streamHeight <= 0) return;
+    if (isFullScreen() || isMaximized()) return;
+
+    const QScreen* screen = this->screen() != nullptr ? this->screen()
+                                                      : QGuiApplication::primaryScreen();
+    const QRect available = screen != nullptr ? screen->availableGeometry()
+                                             : QRect(0, 0, 1920, 1080);
+
+    const int chromeWidth = qMax(0, width() - video_->width());
+    const int chromeHeight = qMax(0, height() - video_->height());
+    const double aspect = static_cast<double>(streamWidth) / static_cast<double>(streamHeight);
+    if (aspect < 0.2 || aspect > 5.0) return;
+
+    int targetHeight = static_cast<int>(available.height() * 0.85);
+    int targetWidth = static_cast<int>(targetHeight * aspect) + chromeWidth;
+    const int maxWidth = static_cast<int>(available.width() * 0.9);
+    if (targetWidth > maxWidth) {
+        targetWidth = maxWidth;
+        targetHeight = static_cast<int>((maxWidth - chromeWidth) / aspect) + chromeHeight;
+    }
+    targetWidth = qBound(minimumWidth(), targetWidth, available.width());
+    targetHeight = qBound(minimumHeight(), targetHeight, available.height());
+    resize(targetWidth, targetHeight);
+}
+
 void MainWindow::onStats(pc::SessionStats stats) {
     statusChip_->setText(stats.streaming ? QStringLiteral("LIVE") : QStringLiteral("WAITING"));
     statusChip_->setStyleSheet(stats.streaming
@@ -185,6 +213,14 @@ void MainWindow::onStats(pc::SessionStats stats) {
     }
     if (!stats.streaming) {
         video_->setMessage(stats.status);
+    }
+
+    // First frame, and again after every rotation of the phone.
+    if (stats.streaming && stats.width > 0 && stats.height > 0 &&
+        (stats.width != streamWidth_ || stats.height != streamHeight_)) {
+        streamWidth_ = stats.width;
+        streamHeight_ = stats.height;
+        fitWindowToStream(stats.width, stats.height);
     }
 }
 

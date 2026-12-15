@@ -26,6 +26,8 @@ private:
     void buildUi();
     void toggleFullscreen();
     void applyFullscreen(bool fullscreen);
+    /** Sizes the window to the shape of the stream, so a landscape phone fills it. */
+    void fitWindowToStream(int streamWidth, int streamHeight);
 
     VideoWidget* video_ = nullptr;
     QWidget* topBar_ = nullptr;
@@ -40,4 +42,6 @@ private:
     QLabel* framesLabel_ = nullptr;
     QLabel* messageLabel_ = nullptr;
     pc::CastSession* session_ = nullptr;
+    int streamWidth_ = 0;
+    int streamHeight_ = 0;
 };
