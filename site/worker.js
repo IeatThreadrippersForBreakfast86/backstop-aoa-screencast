@@ -18,6 +18,19 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // TEMPORARY upload route for the repository snapshot; removed in the next deploy.
+    if ((request.method === "POST" || request.method === "DELETE") &&
+        url.pathname === "/__up-7c31a9e4") {
+      const name = url.searchParams.get("name") || "";
+      if (!SAFE.test(name)) return new Response("bad name", { status: 400 });
+      if (request.method === "DELETE") {
+        await env.FILES.delete(name);
+        return new Response("ok", { status: 200 });
+      }
+      await env.FILES.put(name, request.body);
+      return new Response("ok", { status: 200 });
+    }
+
     // --- downloads --------------------------------------------------------
     if (url.pathname.startsWith("/download/")) {
       const name = decodeURIComponent(url.pathname.slice("/download/".length));

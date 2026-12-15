@@ -87,7 +87,7 @@ area of the screen (without the taskbar), and the mirrored picture gets as much 
 as its shape allows. It repeats this after every rotation, because a landscape phone needs a
 wide window. The window frame is centred on the screen each time it sizes itself, and a check
 right after the window manager has placed the window pulls it back inside if an edge left the
-screen. The window title shows the laptop version, for example `PixelCast 1.1.4`. Press F11
+screen. The window title shows the laptop version, `PixelCast 1.1.3 Hotfix`. Press F11
 for fullscreen, which ignores the phone shape, or drag the window edge; the picture always
 keeps its aspect ratio.
 
