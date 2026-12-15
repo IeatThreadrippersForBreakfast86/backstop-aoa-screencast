@@ -89,8 +89,19 @@ accept Android's screen capture dialog.
 The phone UI offers a longest-edge preset (1920, 1600, 1280 or the native display size),
 30/60/90 fps and 15–30 Mbit/s. On the Pixel 8's 20:9 portrait screen the default 1920 preset
 codes 862×1920: a literal 1920×1080 frame would letterbox a portrait screen, so PixelCast
-keeps the display aspect ratio and fixes the longest edge instead. If the phone rotates, the
-coded frame stays the same and the content is letterboxed inside it.
+keeps the display aspect ratio and fixes the longest edge instead.
+
+## Landscape
+
+Turn the phone while casting and the stream follows it. The same 1920 preset codes 1920×862
+in landscape, so a landscape video fills the frame instead of sitting in black bars. The
+phone rebuilds the encoder at the new shape and sends a new `CONFIG`; the desktop reopens
+its decoder and resizes its window to the new shape. Rotation back to portrait works the
+same way. Nothing is stored: the projection consent stays valid for the whole session.
+
+Android 14 allows one `createVirtualDisplay()` call per projection, so the phone keeps its
+virtual display and calls `resize()` and `setSurface()` on it. Asking for a second virtual
+display would end the capture and need a new consent dialog.
 
 ## Offline install (no internet)
 
@@ -106,16 +117,16 @@ The second script writes two packages to `dist/`:
 
 | File | Use |
 | --- | --- |
-| `PixelCast-1.0.0-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
-| `pixelcast_1.0.0_amd64.deb` | Debian package for `apt` or `dpkg` |
+| `PixelCast-1.1.0-linux-x64-offline.tar.gz` | Archive: extract it, then run its `install.sh` |
+| `pixelcast_1.1.0_amd64.deb` | Debian package for `apt` or `dpkg` |
 
 On the laptop:
 
 ```bash
-tar xzf PixelCast-1.0.0-linux-x64-offline.tar.gz
-cd PixelCast-1.0.0-linux-x64
+tar xzf PixelCast-1.1.0-linux-x64-offline.tar.gz
+cd PixelCast-1.1.0-linux-x64
 sudo sh install.sh
-# or: sudo apt install ./pixelcast_1.0.0_amd64.deb
+# or: sudo apt install ./pixelcast_1.1.0_amd64.deb
 ```
 
 `install.sh` copies the program to `/opt/pixelcast`, puts the launcher at
@@ -153,10 +164,13 @@ implementation.
 4. **Android's USB permission dialog is a system prompt.** It is granted to the app for the
    attached accessory and expires when the accessory detaches. It is not a pairing code and
    PixelCast cannot bypass it without developer options.
-5. **A restricted secondary profile can block screen capture.** If the profile's device
+5. **One virtual display per projection (Android 14).** A second `createVirtualDisplay()`
+   call stops the capture, so PixelCast resizes the display it already has when the phone
+   rotates. That is also why the rotation needs no new consent dialog.
+6. **A restricted secondary profile can block screen capture.** If the profile's device
    policy forbids MediaProjection, Android returns an error. PixelCast displays the system
    message and does not pretend to stream.
-6. **AOA replaces MTP/ADB on that cable.** Cellular data is unaffected: PixelCast opens no
+7. **AOA replaces MTP/ADB on that cable.** Cellular data is unaffected: PixelCast opens no
    sockets, no Wi-Fi and no internet connection.
 
 ## Repository layout

@@ -25,7 +25,7 @@ const char* kManufacturer = "PixelCast";
 const char* kModel = "PixelCast Mirror";
 const char* kDescription = "PixelCast USB screen mirroring";
 const char* kVersion = "2.0";
-const char* kUri = "https://github.com/IeatThreadrippersForBreakfast86/pixelcast";
+const char* kUri = "https://github.com/pixelcast/pixelcast";
 const char* kSerial = "pixelcast-01";
 
 bool isAccessoryPid(uint16_t pid) {

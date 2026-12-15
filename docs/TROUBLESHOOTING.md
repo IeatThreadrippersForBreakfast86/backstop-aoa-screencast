@@ -64,6 +64,18 @@ The app never shows a fake “casting” state. If capture fails, the session en
 Many H.264 encoders on Android accept at most 60 fps for 1080p-class surfaces. PixelCast
 reports the encoder error instead of silently changing the setting. Use 60 fps.
 
+## Rotating the phone
+
+Turn the phone while casting. The picture follows the new shape in about a second: the phone
+builds a new encoder at the new size, sends a new `CONFIG`, and the desktop reopens its
+decoder and resizes its window. Android's screen capture permission is not asked again.
+
+- Nothing happens: the phone has **auto-rotate** off. PixelCast follows the phone, it does not
+  force an orientation. Turn auto-rotate on, or rotate the app that shows the video.
+- The window keeps the old shape: the desktop sizes its window once per shape. Press F11 for
+  fullscreen, or drag the window edge; the picture always keeps its aspect ratio.
+- A short freeze of about half a second at the turn is expected: the encoder is rebuilt.
+
 ## Image is black, frozen or has colour bands
 
 - Black with `Live` status: the phone screen is off, or the captured app uses FLAG_SECURE

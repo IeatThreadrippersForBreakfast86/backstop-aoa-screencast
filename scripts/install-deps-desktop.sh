@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install everything the PixelCast desktop application needs on Lubuntu 22.04/24.04.
-# Run with sudo:  sudo bash scripts/install-deps-desktop.sh
+# Run with sudo:  sudo scripts/install-deps-desktop.sh
 set -euo pipefail
 
 if [[ ${EUID} -ne 0 ]]; then

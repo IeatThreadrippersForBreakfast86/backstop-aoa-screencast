@@ -39,10 +39,14 @@ class CaptureService : Service() {
         const val EXTRA_HEIGHT = "height"
         const val EXTRA_FPS = "fps"
         const val EXTRA_BITRATE = "bitrate"
+        const val EXTRA_LONG_EDGE = "longEdge"
 
         private const val NOTIFICATION_ID = 42
         private const val CHANNEL_ID = "pixelcast_capture"
         private const val TAG = "PixelCastService"
+
+        /** A rotation animation fires many callbacks; reconfigure once it has settled. */
+        private const val RECONFIGURE_DELAY_MS = 300L
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -57,6 +61,15 @@ class CaptureService : Service() {
     private var codedFps = 0
     private var codedBitrate = 0
     private var finishing = false
+
+    // Live display geometry, kept so a rotation can rebuild the stream at the new shape.
+    private var longEdge = 0
+    private var displayWidth = 0
+    private var displayHeight = 0
+    private var displayDensity = 160
+    private var displayManager: DisplayManager? = null
+    private var reconfiguring = false
+    private var reconfigureAttempts = 0
 
     private var lastBytes = 0L
     private var lastStatsAt = 0L
@@ -74,6 +87,23 @@ class CaptureService : Service() {
             handler.post { finishCasting("USB link lost: $detail") }
         }
     }
+
+    /** Rotation of the phone while casting: the coded frame follows the new shape. */
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+
+        override fun onDisplayRemoved(displayId: Int) {}
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != android.view.Display.DEFAULT_DISPLAY) return
+            if (!CastState.casting) return
+            handler.removeCallbacks(reconfigureTick)
+            reconfigureAttempts = 0
+            handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
+        }
+    }
+
+    private val reconfigureTick = Runnable { applyDisplayGeometry() }
 
     private val statsTick = object : Runnable {
         override fun run() {
@@ -150,17 +180,22 @@ class CaptureService : Service() {
         // A previous session left this true; every new start needs a clean teardown path.
         finishing = false
 
+        val (currentWidth, currentHeight) = Settings.displaySize(this)
+        displayWidth = currentWidth
+        displayHeight = currentHeight
+        displayDensity = resources.displayMetrics.densityDpi.coerceAtLeast(160)
+
+        longEdge = intent.getIntExtra(EXTRA_LONG_EDGE, Settings.resolutionLongEdges[0])
+        if (longEdge != 0 && longEdge !in 320..4096) {
+            longEdge = Settings.resolutionLongEdges[0]
+        }
+
         codedWidth = intent.getIntExtra(EXTRA_WIDTH, 0)
         codedHeight = intent.getIntExtra(EXTRA_HEIGHT, 0)
         codedFps = intent.getIntExtra(EXTRA_FPS, 60)
         codedBitrate = intent.getIntExtra(EXTRA_BITRATE, 20_000_000)
         if (codedWidth <= 0 || codedHeight <= 0) {
-            val (displayWidth, displayHeight) = Settings.displaySize(this)
-            val (w, h) = Settings.codedSize(
-                displayWidth,
-                displayHeight,
-                Settings.resolutionLongEdges[0]
-            )
+            val (w, h) = Settings.codedSize(displayWidth, displayHeight, longEdge)
             codedWidth = w
             codedHeight = h
         }
@@ -233,13 +268,12 @@ class CaptureService : Service() {
             return
         }
 
-        val density = resources.displayMetrics.densityDpi.coerceAtLeast(160)
         try {
             virtualDisplay = mediaProjection.createVirtualDisplay(
                 "PixelCast",
                 codedWidth,
                 codedHeight,
-                density,
+                displayDensity,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 surface,
                 null,
@@ -250,9 +284,131 @@ class CaptureService : Service() {
             return
         }
 
+        startWatchingDisplay()
         handler.removeCallbacks(statsTick)
         handler.post(statsTick)
         Log.i(TAG, "casting started ${codedWidth}x$codedHeight @ $codedFps fps, $codedBitrate bit/s")
+    }
+
+    // ---------------------------------------------------------------- rotation
+
+    private fun startWatchingDisplay() {
+        val manager = getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager ?: return
+        if (displayManager === manager) return
+        displayManager = manager
+        try {
+            manager.registerDisplayListener(displayListener, handler)
+        } catch (t: Throwable) {
+            Log.w(TAG, "cannot watch the display for rotation", t)
+        }
+    }
+
+    private fun stopWatchingDisplay() {
+        handler.removeCallbacks(reconfigureTick)
+        val manager = displayManager ?: return
+        displayManager = null
+        try {
+            manager.unregisterDisplayListener(displayListener)
+        } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * Called once the display has settled after a rotation. The display metrics can lag the
+     * callback by a frame or two, so read them again and retry briefly when they still show
+     * the old geometry.
+     */
+    private fun applyDisplayGeometry() {
+        if (!CastState.casting) return
+        val (width, height) = Settings.displaySize(this)
+        val unchanged = width == displayWidth && height == displayHeight
+        if (unchanged || reconfiguring) {
+            if (reconfigureAttempts < 2) {
+                reconfigureAttempts++
+                handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
+            }
+            return
+        }
+
+        val (codedW, codedH) = Settings.codedSize(width, height, longEdge)
+        if (codedW == codedWidth && codedH == codedHeight) {
+            // The display changed but the coded frame is the same size; nothing to rebuild.
+            displayWidth = width
+            displayHeight = height
+            return
+        }
+        restartForGeometry(width, height, codedW, codedH)
+    }
+
+    /**
+     * Rebuilds the encoder at the new shape and moves the existing virtual display onto it.
+     *
+     * Android 14 allows one createVirtualDisplay() call per projection, so the virtual display
+     * is resized and given a new surface instead of being recreated. The projection token and
+     * the user's consent stay valid.
+     */
+    private fun restartForGeometry(
+        newDisplayWidth: Int,
+        newDisplayHeight: Int,
+        newWidth: Int,
+        newHeight: Int
+    ) {
+        val display = virtualDisplay ?: return
+        reconfiguring = true
+
+        // Queued frames describe the old geometry, which the desktop is about to forget.
+        Link.flushVideoFrames()
+        val previous = encoder
+        encoder = null
+        try {
+            previous?.stop()
+        } catch (t: Throwable) {
+            Log.w(TAG, "old encoder stop failed", t)
+        }
+
+        codedWidth = newWidth
+        codedHeight = newHeight
+        CastState.width = newWidth
+        CastState.height = newHeight
+
+        val next = VideoEncoder(
+            width = newWidth,
+            height = newHeight,
+            fps = codedFps,
+            bitrate = codedBitrate,
+            onCsd = { csd -> onCodecConfig(csd) },
+            onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
+                onEncodedFrame(seq, keyframe, ptsUs, buffer, length, release)
+            },
+            onError = { message -> fail(message) }
+        )
+        val error = next.start()
+        val surface = next.inputSurface
+        if (error != null || surface == null) {
+            reconfiguring = false
+            try {
+                next.stop()
+            } catch (_: Throwable) {
+            }
+            fail(error ?: "Encoder did not provide an input surface.")
+            return
+        }
+        encoder = next
+
+        try {
+            display.resize(newWidth, newHeight, displayDensity)
+            display.setSurface(surface)
+        } catch (t: Throwable) {
+            reconfiguring = false
+            fail("Cannot follow the rotation: ${t.javaClass.simpleName}: ${t.message}")
+            return
+        }
+
+        displayWidth = newDisplayWidth
+        displayHeight = newDisplayHeight
+        reconfiguring = false
+        updateNotification()
+        Log.i(TAG, "rotation: now casting ${newWidth}x$newHeight")
     }
 
     private fun getResultData(intent: Intent): Intent? {
@@ -335,6 +491,8 @@ class CaptureService : Service() {
     private fun finishCasting(reason: String) {
         if (finishing) return
         finishing = true
+        stopWatchingDisplay()
+        reconfiguring = false
         handler.removeCallbacks(statsTick)
 
         val wasCasting = CastState.casting
@@ -388,6 +546,14 @@ class CaptureService : Service() {
     }
 
     // --------------------------------------------------------------- foreground
+
+    private fun updateNotification() {
+        try {
+            startForegroundInternal()
+        } catch (t: Throwable) {
+            Log.w(TAG, "notification update failed", t)
+        }
+    }
 
     private fun startForegroundInternal() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -12,8 +12,8 @@ Static page plus an R2 bucket that serves the two large packages.
 | --- | --- | --- |
 | `/` | `public/index.html` | 5 KB |
 | `/PixelCast-debug.apk` | `public/PixelCast-debug.apk` (static asset) | 882 KB |
-| `/download/PixelCast-1.0.0-linux-x64-offline.tar.gz` | R2 key of the same name | 67 MB |
-| `/download/pixelcast_1.0.0_amd64.deb` | R2 key of the same name | 55 MB |
+| `/download/PixelCast-1.1.0-linux-x64-offline.tar.gz` | R2 key of the same name | 67 MB |
+| `/download/pixelcast_1.1.0_amd64.deb` | R2 key of the same name | 55 MB |
 
 The Worker streams R2 objects with `Content-Disposition: attachment` and Range
 support, so a stopped download can continue.
@@ -23,8 +23,14 @@ binary in this folder.
 
 ## Deploy
 
-The manifest `site/manifest.json` lists `worker.js` and the `public` folder. Paths
-inside it are relative to the manifest.
+```bash
+# from the workspace root
+npx wrangler dev --config ...        # optional local check
+# then deploy site/manifest.json to the preview environment
+```
+
+The manifest `site/manifest.json` lists `worker.js` and the `public` folder.
+Paths inside it are relative to the manifest.
 
 ## Replace a package
 

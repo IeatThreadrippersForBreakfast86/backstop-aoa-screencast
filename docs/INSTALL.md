@@ -77,7 +77,7 @@ The project needs JDK 17 and the Android SDK with platform 35 and build-tools 35
 
 ```bash
 export ANDROID_HOME=$HOME/Android/Sdk     # or your SDK location
-bash scripts/build-android.sh
+scripts/build-android.sh
 ```
 
 Result: `dist/PixelCast-debug.apk`.
@@ -103,7 +103,7 @@ No debug certificate is used.
 2. Plug the USB cable into the laptop. Keep the phone unlocked.
 3. The desktop sends the AOA switch. The phone changes USB mode and Android asks which app
    should open the accessory. Choose **PixelCast** and allow it. This is the Android USB
-   accessory dialog; it is not a PixelCast pairing step. It comes back after a replug.
+   accessory dialog; it is not a PixelCast pairing step.
 4. The desktop window changes to `Connected to …`.
 5. On the phone, press **Start Casting** and accept the screen capture dialog.
 6. The image appears. `Live` is shown in the window.
@@ -130,22 +130,22 @@ bash scripts/build-desktop.sh
 bash scripts/make-offline-bundle.sh
 ```
 
-Two files appear in `dist/`: `PixelCast-1.0.0-linux-x64-offline.tar.gz` and
-`pixelcast_1.0.0_amd64.deb`. Copy one of them to the laptop with a USB stick.
+Two files appear in `dist/`: `PixelCast-1.1.0-linux-x64-offline.tar.gz` and
+`pixelcast_1.1.0_amd64.deb`. Copy one of them to the laptop with a USB stick.
 
 Archive:
 
 ```bash
-tar xzf PixelCast-1.0.0-linux-x64-offline.tar.gz
-cd PixelCast-1.0.0-linux-x64
+tar xzf PixelCast-1.1.0-linux-x64-offline.tar.gz
+cd PixelCast-1.1.0-linux-x64
 sudo sh install.sh
 ```
 
 Debian package:
 
 ```bash
-sudo apt install ./pixelcast_1.0.0_amd64.deb
-# or: sudo dpkg -i pixelcast_1.0.0_amd64.deb
+sudo apt install ./pixelcast_1.1.0_amd64.deb
+# or: sudo dpkg -i pixelcast_1.1.0_amd64.deb
 ```
 
 Both install the same files:

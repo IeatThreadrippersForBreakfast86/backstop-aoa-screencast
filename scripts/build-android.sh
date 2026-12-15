@@ -25,7 +25,8 @@ if [[ -f gradle/wrapper/gradle-wrapper.jar ]]; then
     chmod +x ./gradlew
     ./gradlew --no-daemon assembleDebug "$@"
 else
-    # The wrapper jar is a binary file. Android Studio regenerates it, or use Gradle 8.9.
+    # The wrapper jar is a binary file. Android Studio regenerates it, or you can use a
+    # system Gradle 8.9 install instead.
     if ! command -v gradle >/dev/null 2>&1; then
         echo "No Gradle wrapper jar and no gradle command. Open android/ in Android Studio," >&2
         echo "or install Gradle 8.9, or run: cd android && gradle wrapper --gradle-version 8.9" >&2

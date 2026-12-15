@@ -83,6 +83,12 @@ Sent on start and on every encoder format change. The desktop replaces its FFmpe
 and uses the CSD as decoder extradata. Because the encoder repeats SPS/PPS in front of every
 keyframe, a lost `CONFIG` still recovers at the next IDR.
 
+The phone also sends a `CONFIG` when it rotates while casting, because the coded frame takes
+the new shape (for example 862×1920 portrait, then 1920×862 landscape). A receiver must
+treat every `CONFIG` as a new geometry: reopen the decoder and refit its view. Frames still
+queued for the old geometry are dropped before the switch, so a `VIDEO` message whose
+`width` and `height` differ from the last `CONFIG` is stale and must be discarded.
+
 ### 4 `VIDEO` (28 + n bytes)
 
 | Offset | Size | Field |
@@ -97,9 +103,9 @@ keyframe, a lost `CONFIG` still recovers at the next IDR.
 | 24 | 4 | CRC-32 (ISO-HDLC) of the encoded data |
 | 28 | n | encoded H.264 Annex B data |
 
-The envelope payload length must equal `28 + data length`. A mismatch or a CRC error drops
-that frame, increments the error counter and triggers `KEYFRAME_REQUEST`; the desktop never
-decodes corrupt data. The capture timestamp is the value MediaCodec reports for the input
+The envelope payload length must equal `28 + data length`. A mismatch, a CRC error or a
+width/height pair that does not match the last `CONFIG` drops that frame, increments the
+error counter and triggers `KEYFRAME_REQUEST`; the desktop never decodes corrupt data. The capture timestamp is the value MediaCodec reports for the input
 frame, so it measures capture plus encode plus USB plus decode latency.
 
 ### 5 `STATS` (24 bytes)

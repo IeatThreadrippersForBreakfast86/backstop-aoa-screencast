@@ -178,6 +178,7 @@ class MainActivity : Activity() {
             .putExtra(CaptureService.EXTRA_HEIGHT, height)
             .putExtra(CaptureService.EXTRA_FPS, fps)
             .putExtra(CaptureService.EXTRA_BITRATE, bitrate)
+            .putExtra(CaptureService.EXTRA_LONG_EDGE, longEdge)
         startForegroundService(intent)
     }
 
@@ -348,7 +349,8 @@ class MainActivity : Activity() {
         root.addView(TextView(this).apply {
             text = "Android asks for screen capture permission each time you start. " +
                 "The USB permission dialog appears once per accessory. " +
-                "No pairing code, account or network is used. Cellular data stays active."
+                "No pairing code, account or network is used. Cellular data stays active. " +
+                "Rotate the phone while casting and the stream follows the new shape."
             setTextColor(getColor(R.color.text_secondary))
             textSize = 12f
             setPadding(0, dp(18), 0, 0)
