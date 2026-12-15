@@ -5,6 +5,7 @@
 
 #include "CastSession.h"
 
+class Awake;
 class QLabel;
 class QShowEvent;
 class QWidget;
@@ -53,6 +54,7 @@ private:
     QLabel* framesLabel_ = nullptr;
     QLabel* messageLabel_ = nullptr;
     pc::CastSession* session_ = nullptr;
+    Awake* awake_ = nullptr;
     int streamWidth_ = 0;
     int streamHeight_ = 0;
     bool placed_ = false;

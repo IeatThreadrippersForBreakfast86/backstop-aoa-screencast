@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include "Awake.h"
 #include "VideoWidget.h"
 
 #include <QCloseEvent>
@@ -50,6 +51,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(session_, &pc::CastSession::statsChanged, this, &MainWindow::onStats,
             Qt::QueuedConnection);
     session_->start();
+
+    // Stop Lubuntu's screensaver and idle blanking while the viewer is open.
+    awake_ = new Awake(this);
 }
 
 MainWindow::~MainWindow() = default;
@@ -175,6 +179,7 @@ void MainWindow::onFrame(pc::FrameRef frame) {
 
 void MainWindow::showEvent(QShowEvent* event) {
     QMainWindow::showEvent(event);
+    if (awake_ != nullptr) awake_->start();
     if (placed_) return;
     placed_ = true;
     // After the first layout pass, so the measured chrome is right.
@@ -353,6 +358,7 @@ void MainWindow::keyPressEvent(QKeyEvent* event) {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    if (awake_ != nullptr) awake_->stop();
     if (session_ != nullptr) session_->shutdown();
     QMainWindow::closeEvent(event);
 }

@@ -87,7 +87,7 @@ area of the screen (without the taskbar), and the mirrored picture gets as much 
 as its shape allows. It repeats this after every rotation, because a landscape phone needs a
 wide window. The window frame is centred on the screen each time it sizes itself, and a check
 right after the window manager has placed the window pulls it back inside if an edge left the
-screen. The window title shows the laptop version, for example `PixelCast 1.1.3`. Press F11
+screen. The window title shows the laptop version, for example `PixelCast 1.1.4`. Press F11
 for fullscreen, which ignores the phone shape, or drag the window edge; the picture always
 keeps its aspect ratio.
 
@@ -95,6 +95,20 @@ If the window is still small, check the screen area that the window manager give
 applications: `xdpyinfo | grep dimensions` and `xrandr` show the real resolution. A screen
 with 768 lines leaves about 500 lines for a portrait phone after the status bar and the
 controls.
+
+## The laptop screen goes dark while I watch
+
+PixelCast asks Lubuntu to keep the screen on while its window is open. It sends an inhibit
+request to the desktop screensaver on the session bus (`org.freedesktop.ScreenSaver`), takes
+an idle lock through `systemd-inhibit`, and calls `xscreensaver-command --deactivate` every
+25 seconds. Lubuntu's xscreensaver answers the inhibit request through
+`xscreensaver-systemd`. When the window closes, PixelCast releases the locks and the normal
+screen settings apply again.
+
+If the screen still goes dark, the screensaver in use may not listen to these requests.
+Open Menu → Preferences → Screensaver and set the mode to `Disable Screen Saver` or raise
+`Blank After`. Check the D-Bus name with `busctl --user list | grep ScreenSaver`; a running
+service is listed as `org.freedesktop.ScreenSaver`.
 
 ## The phone still behaves like the old version
 
