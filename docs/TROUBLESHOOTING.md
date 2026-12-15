@@ -85,9 +85,11 @@ capture permission is not asked again.
 The window sizes itself to the laptop screen: the whole window always fits inside the usable
 area of the screen (without the taskbar), and the mirrored picture gets as much of that area
 as its shape allows. It repeats this after every rotation, because a landscape phone needs a
-wide window. The window is centred on the screen each time it sizes itself. Press F11 for
-fullscreen, which ignores the phone shape, or drag the window edge; the picture always keeps
-its aspect ratio.
+wide window. The window frame is centred on the screen each time it sizes itself, and a check
+right after the window manager has placed the window pulls it back inside if an edge left the
+screen. The window title shows the laptop version, for example `PixelCast 1.1.3`. Press F11
+for fullscreen, which ignores the phone shape, or drag the window edge; the picture always
+keeps its aspect ratio.
 
 If the window is still small, check the screen area that the window manager gives to
 applications: `xdpyinfo | grep dimensions` and `xrandr` show the real resolution. A screen
@@ -97,7 +99,7 @@ controls.
 ## The phone still behaves like the old version
 
 The phone UI shows the app version under the title, for example
-`USB screen mirroring · AOA 2.0 · v1.1.2`, and the desktop header shows `app 1.1.2`. If the
+`USB screen mirroring · AOA 2.0 · v1.1.3`, and the desktop header shows `app 1.1.3`. If the
 numbers differ, copy the new APK to the phone again and install it over the old one. The
 Android package installer keeps the old version when the file was cached by the browser;
 the download page uses a file name with the version in it for that reason.

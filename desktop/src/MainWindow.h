@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QRect>
 
 #include "CastSession.h"
 
@@ -30,9 +31,14 @@ private:
     void applyFullscreen(bool fullscreen);
     /**
      * Sizes the window so the whole window fits on the laptop screen and the video area
-     * gets the most room the screen allows, at the shape of the stream.
+     * gets the most room the screen allows, at the shape of the stream. The window is
+     * centred on the screen it is on.
      */
     void fitWindowToStream(int streamWidth, int streamHeight);
+    /** Usable part of the screen the window is on (no taskbar). */
+    QRect usableScreen() const;
+    /** Moves the window back if its frame left the usable screen. */
+    void keepFrameOnScreen();
 
     VideoWidget* video_ = nullptr;
     QWidget* topBar_ = nullptr;

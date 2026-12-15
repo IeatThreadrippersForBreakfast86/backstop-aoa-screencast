@@ -83,30 +83,29 @@
     <div>
       <h3>Offline package (archive)</h3>
       <p>The program, every library it needs, the Qt X11 plugin, the udev rule and the phone APK. Runs with no internet.</p>
-      <div class="meta">PixelCast-1.1.2-linux-x64-offline.tar.gz · 67 MB · x86_64</div>
+      <div class="meta">PixelCast-1.1.3-linux-x64-offline.tar.gz · 67 MB · x86_64</div>
     </div>
-    <a class="btn" href="/download/PixelCast-1.1.2-linux-x64-offline.tar.gz">Download</a>
+    <a class="btn" href="/download/PixelCast-1.1.3-linux-x64-offline.tar.gz">Download</a>
   </div>
 
   <div class="card">
     <div>
       <h3>Offline package (Debian)</h3>
       <p>Same files as the archive, as a package for <code>apt</code> or <code>dpkg</code>.</p>
-      <div class="meta">pixelcast_1.1.2_amd64.deb · 55 MB · amd64</div>
+      <div class="meta">pixelcast_1.1.3_amd64.deb · 55 MB · amd64</div>
     </div>
-    <a class="btn" href="/download/pixelcast_1.1.2_amd64.deb">Download</a>
+    <a class="btn" href="/download/pixelcast_1.1.3_amd64.deb">Download</a>
   </div>
 
-  <h2>New in 1.1.2</h2>
+  <h2>New in 1.1.3</h2>
 
   <p class="note">
-    The laptop window now fits the laptop screen. It opens at the largest size that the usable
-    screen area allows for the phone's shape, centred, and the mirrored picture fills that
-    window. It sizes itself again after every rotation, so a landscape video arrives in a wide
-    window instead of a tiny one. The rotation itself is safer: frames and settings from the
-    encoder that was replaced can no longer reach the laptop, and an encoder that is only being
-    prepared for a rotation cannot end the session. The phone UI now shows the app version
-    under the title. Install both files again, because the phone and the laptop must agree.
+    The laptop window now stays inside the screen in landscape too. It measures the usable
+    screen area, the bars around the video and its own title bar, then sets size and position
+    together so the whole window is centred. A short check after the window manager has placed
+    the window pulls it back if any edge left the screen. The window title now shows the
+    laptop version, for example <code>PixelCast 1.1.3</code>. Install both files again, because
+    the phone and the laptop must agree.
   </p>
 
   <h2>Phone — Android app</h2>
@@ -115,18 +114,18 @@
     <div>
       <h3>PixelCast for Android</h3>
       <p>Tap the file on the phone to install it. Allow installs from the file manager when Android asks.</p>
-      <div class="meta">PixelCast-1.1.2.apk · 845 KB · API 26+ · version 1.1.2 (3)</div>
+      <div class="meta">PixelCast-1.1.3.apk · 845 KB · API 26+ · version 1.1.3 (4)</div>
     </div>
-    <a class="btn" href="/PixelCast-1.1.2.apk" download>Download</a>
+    <a class="btn" href="/PixelCast-1.1.3.apk" download>Download</a>
   </div>
 
   <h2>Install the laptop side</h2>
-  <pre>tar xzf PixelCast-1.1.2-linux-x64-offline.tar.gz
-cd PixelCast-1.1.2-linux-x64
+  <pre>tar xzf PixelCast-1.1.3-linux-x64-offline.tar.gz
+cd PixelCast-1.1.3-linux-x64
 sudo sh install.sh
 
 # or the Debian package
-sudo apt install ./pixelcast_1.1.2_amd64.deb</pre>
+sudo apt install ./pixelcast_1.1.3_amd64.deb</pre>
   <p class="note">
     Needs Lubuntu 24.04 x86_64 (glibc 2.39). Unplug and replug the USB cable after the
     install, then run <code>pixelcast --probe</code> and <code>pixelcast</code>.
@@ -134,13 +133,13 @@ sudo apt install ./pixelcast_1.1.2_amd64.deb</pre>
   </p>
 
   <h2>Checksums</h2>
-  <pre class="sums">71ab29ed34f8ceef5da8772e542fccbdec8ba3ffe5794a2da88f53799f24e50b  PixelCast-1.1.2-linux-x64-offline.tar.gz
-b85c1ef2a212b26c6a00497eeaa270de2e2f6456d375ea44464498955170a93f  pixelcast_1.1.2_amd64.deb
-9c6ab19375d4731e8cebbe2a2f2423d3d5c5a6663f3958a8c96d15d7107c6fdb  PixelCast-1.1.2.apk</pre>
+  <pre class="sums">4caca8731c4f266bdcd27d9ccbcf6359867caf30ac897aab7ab172b30eaefcca  PixelCast-1.1.3-linux-x64-offline.tar.gz
+81e3dbcb2de2afeb19b638b5fab0ad6655a6671b86059aad3ed7aad8e9aedfc0  pixelcast_1.1.3_amd64.deb
+9a5aa16d335cd286f471ec0bf4a0f26119658fd6d753f8f891ed2b337dad017b  PixelCast-1.1.3.apk</pre>
   <p class="meta">SHA-256. Check with <code>sha256sum &lt;file&gt;</code>.</p>
 
   <footer>
-    PixelCast 1.1.2 · MIT licence · the protocol is documented in the repository
+    PixelCast 1.1.3 · MIT licence · the protocol is documented in the repository
     (<code>docs/PROTOCOL.md</code>).
   </footer>
 </div>

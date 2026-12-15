@@ -3,22 +3,28 @@
 #include "VideoWidget.h"
 
 #include <QCloseEvent>
+#include <QCoreApplication>
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMargins>
 #include <QPushButton>
 #include <QScreen>
 #include <QShowEvent>
 #include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QWindow>
 
 namespace {
 
 /** Height of everything except the video, used until the layout can be measured. */
 constexpr int kFallbackChromeHeight = 130;
+
+/** Free space left between the window frame and the usable screen edge. */
+constexpr int kScreenMargin = 4;
 
 QLabel* makeCaption(const QString& text, QWidget* parent) {
     auto* label = new QLabel(text, parent);
@@ -49,7 +55,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 MainWindow::~MainWindow() = default;
 
 void MainWindow::buildUi() {
-    setWindowTitle(QStringLiteral("PixelCast"));
+    setWindowTitle(QStringLiteral("PixelCast %1")
+                       .arg(QCoreApplication::applicationVersion().isEmpty()
+                                ? QStringLiteral("")
+                                : QCoreApplication::applicationVersion())
+                       .trimmed());
     // A small default that every screen can hold; showEvent() fits it to the screen.
     resize(420, 640);
     setMinimumSize(340, 360);
@@ -175,17 +185,27 @@ void MainWindow::showEvent(QShowEvent* event) {
     });
 }
 
+QRect MainWindow::usableScreen() const {
+    const QScreen* screen = this->screen();
+    if (screen == nullptr) {
+        screen = QGuiApplication::screenAt(frameGeometry().center());
+    }
+    if (screen == nullptr) screen = QGuiApplication::primaryScreen();
+    if (screen == nullptr) return QRect(0, 0, 1920, 1080);
+    return screen->availableGeometry();
+}
+
 void MainWindow::fitWindowToStream(int streamWidth, int streamHeight) {
     if (streamWidth <= 0 || streamHeight <= 0) return;
-    if (isFullScreen() || isMaximized()) return;
+    if (isFullScreen()) return;
 
     const double aspect = static_cast<double>(streamWidth) / static_cast<double>(streamHeight);
     if (aspect < 0.2 || aspect > 5.0) return;
 
-    const QScreen* screen = this->screen() != nullptr ? this->screen()
-                                                      : QGuiApplication::primaryScreen();
-    const QRect available = screen != nullptr ? screen->availableGeometry()
-                                              : QRect(0, 0, 1920, 1080);
+    // A maximised window already covers the usable screen; the picture centres itself.
+    if (isMaximized()) return;
+
+    const QRect available = usableScreen();
     if (available.width() < 240 || available.height() < 240) return;
 
     // The window is the video area plus the bars above and below it.
@@ -193,13 +213,25 @@ void MainWindow::fitWindowToStream(int streamWidth, int streamHeight) {
     int chromeHeight = kFallbackChromeHeight;
     if (isVisible() && video_->width() > 0 && video_->height() > 0 &&
         video_->width() <= width() && video_->height() <= height()) {
-        chromeWidth = width() - video_->width();
-        chromeHeight = height() - video_->height();
+        chromeWidth = qMax(0, width() - video_->width());
+        chromeHeight = qMax(0, height() - video_->height());
     }
 
-    const int margin = 6;
-    const int maxVideoWidth = available.width() - chromeWidth - 2 * margin;
-    const int maxVideoHeight = available.height() - chromeHeight - 2 * margin;
+    // The window frame (title bar, borders) is outside the client area and takes room
+    // from the screen too, so the frame must fit, not only the client area.
+    QMargins frame(0, 0, 0, 0);
+    if (windowHandle() != nullptr) {
+        const QMargins measured = windowHandle()->frameMargins();
+        if (measured.left() >= 0 && measured.top() >= 0 && measured.right() >= 0 &&
+            measured.bottom() >= 0) {
+            frame = measured;
+        }
+    }
+    const int frameWidth = frame.left() + frame.right();
+    const int frameHeight = frame.top() + frame.bottom();
+
+    const int maxVideoWidth = available.width() - chromeWidth - frameWidth - 2 * kScreenMargin;
+    const int maxVideoHeight = available.height() - chromeHeight - frameHeight - 2 * kScreenMargin;
     if (maxVideoWidth < 120 || maxVideoHeight < 120) return;
 
     int videoHeight = maxVideoHeight;
@@ -209,14 +241,44 @@ void MainWindow::fitWindowToStream(int streamWidth, int streamHeight) {
         videoHeight = qRound(videoWidth / aspect);
     }
 
-    int windowWidth = qMax(minimumWidth(), videoWidth + chromeWidth);
-    int windowHeight = qMax(minimumHeight(), videoHeight + chromeHeight);
-    windowWidth = qMin(windowWidth, available.width());
-    windowHeight = qMin(windowHeight, available.height());
+    const int maxWindowWidth = qMax(minimumWidth(), available.width() - frameWidth);
+    const int maxWindowHeight = qMax(minimumHeight(), available.height() - frameHeight);
+    int windowWidth = qMin(qMax(minimumWidth(), videoWidth + chromeWidth), maxWindowWidth);
+    int windowHeight = qMin(qMax(minimumHeight(), videoHeight + chromeHeight), maxWindowHeight);
 
-    resize(windowWidth, windowHeight);
-    move(available.x() + (available.width() - windowWidth) / 2,
-         available.y() + (available.height() - windowHeight) / 2);
+    // Centre the whole frame in the usable screen. move() and setGeometry() take the
+    // frame position for a top-level window.
+    const int frameX = available.x() + (available.width() - (windowWidth + frameWidth)) / 2;
+    const int frameY = available.y() + (available.height() - (windowHeight + frameHeight)) / 2;
+
+    // One request for position and size together: the window can never end up at the old
+    // corner with the new size, which would push the picture off the screen.
+    setGeometry(QRect(frameX, frameY, windowWidth, windowHeight));
+
+    // A window manager may still adjust the frame after this call. Check the real frame
+    // once the event loop and the window manager are done and pull it back inside.
+    QTimer::singleShot(0, this, [this]() { keepFrameOnScreen(); });
+    QTimer::singleShot(80, this, [this]() { keepFrameOnScreen(); });
+}
+
+void MainWindow::keepFrameOnScreen() {
+    if (isFullScreen() || isMaximized()) return;
+    const QRect available = usableScreen();
+    const QRect frame = frameGeometry();
+    if (frame.width() <= 0 || frame.height() <= 0) return;
+
+    int x = frame.x();
+    int y = frame.y();
+    if (x + frame.width() > available.x() + available.width()) {
+        x = available.x() + available.width() - frame.width();
+    }
+    if (y + frame.height() > available.y() + available.height()) {
+        y = available.y() + available.height() - frame.height();
+    }
+    if (x < available.x()) x = available.x();
+    if (y < available.y()) y = available.y();
+    if (x == frame.x() && y == frame.y()) return;
+    move(x, y);
 }
 
 void MainWindow::onStats(pc::SessionStats stats) {

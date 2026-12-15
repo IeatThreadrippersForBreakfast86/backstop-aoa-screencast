@@ -130,22 +130,22 @@ bash scripts/build-desktop.sh
 bash scripts/make-offline-bundle.sh
 ```
 
-Two files appear in `dist/`: `PixelCast-1.1.2-linux-x64-offline.tar.gz` and
-`pixelcast_1.1.2_amd64.deb`. Copy one of them to the laptop with a USB stick.
+Two files appear in `dist/`: `PixelCast-1.1.3-linux-x64-offline.tar.gz` and
+`pixelcast_1.1.3_amd64.deb`. Copy one of them to the laptop with a USB stick.
 
 Archive:
 
 ```bash
-tar xzf PixelCast-1.1.2-linux-x64-offline.tar.gz
-cd PixelCast-1.1.2-linux-x64
+tar xzf PixelCast-1.1.3-linux-x64-offline.tar.gz
+cd PixelCast-1.1.3-linux-x64
 sudo sh install.sh
 ```
 
 Debian package:
 
 ```bash
-sudo apt install ./pixelcast_1.1.2_amd64.deb
-# or: sudo dpkg -i pixelcast_1.1.2_amd64.deb
+sudo apt install ./pixelcast_1.1.3_amd64.deb
+# or: sudo dpkg -i pixelcast_1.1.3_amd64.deb
 ```
 
 Both install the same files:

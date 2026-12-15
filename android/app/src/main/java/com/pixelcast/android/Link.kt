@@ -13,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object Link {
 
-    const val APP_VERSION = "1.1.2"
+    const val APP_VERSION = "1.1.3"
 
     private var transport: AoaTransport? = null
     private var appContext: Context? = null

@@ -42,7 +42,7 @@ int runProbe() {
 int main(int argc, char** argv) {
     // The diagnostics must work without a display and without starting Qt.
     if (hasFlag(argc, argv, "--version")) {
-        std::printf("PixelCast Desktop 1.1.2\n");
+        std::printf("PixelCast Desktop 1.1.3\n");
         return 0;
     }
     if (hasFlag(argc, argv, "--probe")) {
@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
 
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("PixelCast"));
-    QApplication::setApplicationVersion(QStringLiteral("1.1.2"));
+    QApplication::setApplicationVersion(QStringLiteral("1.1.3"));
 
     qRegisterMetaType<pc::FrameRef>("pc::FrameRef");
     qRegisterMetaType<pc::SessionStats>("pc::SessionStats");
