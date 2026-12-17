@@ -19,11 +19,13 @@ source. This file states the facts F-Droid needs and what is still open.
 | Issue tracker | https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast/issues |
 | Categories | System; Connectivity (suggested) |
 
-## Build recipe (metadatas / build section)
+## Build recipe (metadata build section)
 
-- Subdirectory: `android`
-- Build command: `./gradlew assembleRelease` (F-Droid supplies its own signing
-  configuration; the repository contains no signing key and no release build)
+- Subdirectory: `android/app` (the Gradle app module; Gradle finds the root
+  `android/settings.gradle.kts` above it, and the APK is written to
+  `android/app/build/outputs/apk/release/`)
+- Build command: `assembleRelease` via `gradle: - yes` (F-Droid supplies its own
+  signing configuration; the repository contains no signing key and no release build)
 - Output: `android/app/build/outputs/apk/release/app-release-unsigned.apk`
 - Gradle: 8.9 (`android/gradle/wrapper/gradle-wrapper.properties`)
 - Android Gradle Plugin: 8.7.3; Kotlin: 2.0.21; JDK 17
@@ -69,28 +71,75 @@ no ads, no trackers.
 - `fastlane/metadata/android/en-US/full_description.txt`
 - `fastlane/metadata/android/en-US/changelogs/6.txt`
 
+## Ready-to-copy fdroiddata metadata
+
+The file `docs/fdroiddata/org.backstop.aoascreencast.yml` in this repository is the
+finished metadata file. Copy it to `metadata/org.backstop.aoascreencast.yml` in a
+fork of fdroiddata. The `Builds` entry uses `subdir: android/app` (the Gradle
+module directory; Gradle finds `android/settings.gradle.kts` above it and the APK
+lands in `android/app/build/outputs/apk/release/`), `gradle: - yes`
+(`assembleRelease`), and the commit `ef17697bd58fba611de57b1d7c5fcc16f41ee392`
+(the `v1.2.0` tag).
+
+## Steps to submit (needs a GitLab account)
+
+1. Create an account on https://gitlab.com and sign in.
+2. Fork https://gitlab.com/fdroid/fdroiddata (button **Fork**, namespace = your
+   account).
+3. In your fork, create a new branch, for example `org.backstop.aoascreencast`.
+4. Add one file: `metadata/org.backstop.aoascreencast.yml`. Paste the contents of
+   `docs/fdroiddata/org.backstop.aoascreencast.yml` from this repository (or copy
+   the file from a local clone of fdroiddata). Change `AuthorName` / `AuthorEmail`
+   if you want different values.
+5. Commit it with a message like `New App: org.backstop.aoascreencast`.
+6. Push the branch to your fork and open a merge request against
+   `fdroid/fdroiddata` `master`. Use the **App inclusion** merge request template,
+   tick the boxes, and say that the source repo has `fastlane/metadata/android/en-US/`
+   and no proprietary dependencies.
+7. Wait for the GitLab pipeline. It runs `fdroid lint`, `fdroid rewritemeta` and a
+   test build. If a job fails, open its log; fix the YAML in your branch and push
+   again. The merge request stays open.
+8. Answer the F-Droid reviewer's questions. When the merge request is accepted,
+   F-Droid's build server builds the APK, signs it with the F-Droid key, and
+   publishes it. This usually takes about 1 to 2 days after the merge.
+
+Optional local check (needs Python 3 and `pip install fdroidserver`):
+
+```bash
+git clone --depth=1 https://gitlab.com/fdroid/fdroiddata ~/fdroiddata
+cd ~/fdroiddata
+cp /path/to/backstop-aoa-screencast/docs/fdroiddata/org.backstop.aoascreencast.yml metadata/
+fdroid readmeta
+fdroid lint org.backstop.aoascreencast
+fdroid rewritemeta org.backstop.aoascreencast
+```
+
+A full local build (`fdroid build org.backstop.aoascreencast`) needs the Android
+SDK and takes more setup; the GitLab CI test build is the easier check.
+
 ## Still open before F-Droid lists the app
 
-1. **Submission is not done.** F-Droid does not watch GitHub. A merge request to
-   `fdroiddata` must add `metadata/org.backstop.aoascreencast.yml` with the facts
-   above (and the `Builds` entry with the `android` subdirectory). That needs an
-   F-Droid GitLab account and has not been done here.
+1. **Submission is not done.** The steps above need your GitLab account and a
+   merge request. A merge request has not been opened yet.
 2. **No screenshots yet.** `fastlane/metadata/android/en-US/images/phoneScreenshots/`
    is absent because no phone or emulator was available to take real screenshots.
    F-Droid can list the app without them, but they help. Add PNG files later under
-   that path.
+   that path. `fastlane/.../images/icon.png` is also not present; F-Droid falls
+   back to the launcher icon in the APK.
 3. **The APK on the download site is a debug build**, signed with the Android debug
    key. F-Droid signs the APK it builds with its own key, so F-Droid users must
    uninstall the download-site APK before installing the F-Droid build (different
    signatures).
-4. **No tagging yet.** F-Droid uses a git tag or commit; create a `v1.2.0` tag when
-   the source is on GitHub so the metadata can point at it.
+4. **The `v1.2.0` tag is created** on GitHub and points at the 1.2.0 source commit
+   `ef17697bd58fba611de57b1d7c5fcc16f41ee392`. For the next version, bump
+   `versionCode` / `versionName`, commit, tag `vX.Y.Z`, and let F-Droid's
+   auto-update add the new build (or add a `Builds` entry to the metadata).
 
 ## Build locally (same as F-Droid)
 
 ```bash
-cd android
-JAVA_HOME=/path/to/jdk17 ./gradlew assembleRelease
+cd android/app
+JAVA_HOME=/path/to/jdk17 ../gradlew assembleRelease
 ```
 
 The output is an unsigned release APK at

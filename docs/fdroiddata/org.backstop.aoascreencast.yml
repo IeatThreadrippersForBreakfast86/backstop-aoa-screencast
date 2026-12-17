@@ -1,0 +1,34 @@
+# F-Droid metadata for Backstop AOA Screencast.
+# Copy this file to metadata/org.backstop.aoascreencast.yml in a fork of
+# https://gitlab.com/fdroid/fdroiddata and open a merge request.
+# See docs/FDROID.md for the steps.
+
+Categories:
+  - System
+  - Connectivity
+License: GPL-3.0-or-later
+AuthorName: Matthew
+AuthorEmail: mk8702mail@gmail.com
+SourceCode: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast
+IssueTracker: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast/issues
+Changelog: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast/commits/main
+WebSite: https://pixelcast-downloads-h7h0jt.freebuff.site
+
+AutoName: Backstop AOA Screencast
+
+RepoType: git
+Repo: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast.git
+
+Builds:
+  - versionName: '1.2.0'
+    versionCode: 6
+    commit: ef17697bd58fba611de57b1d7c5fcc16f41ee392
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: 'android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"'
+CurrentVersion: '1.2.0'
+CurrentVersionCode: 6
