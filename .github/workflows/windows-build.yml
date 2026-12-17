@@ -1,0 +1,58 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "scripts/build-ffmpeg-lgpl.sh"
+      - "scripts/build-desktop.sh"
+      - "scripts/install-deps-desktop-msys2.sh"
+      - "scripts/make-windows-bundle.sh"
+      - ".github/workflows/windows-build.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            make
+            curl
+            tar
+            zip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-qt6-base
+            mingw-w64-x86_64-libusb
+
+      - name: Build LGPL FFmpeg
+        run: bash scripts/build-ffmpeg-lgpl.sh
+
+      - name: Build desktop receiver
+        run: bash scripts/build-desktop.sh
+
+      - name: Check --version and --probe
+        run: |
+          export PATH="$PWD/.ffmpeg/bin:$PATH"
+          ./desktop/build/backstop-aoa-screencast.exe --version
+          ./desktop/build/backstop-aoa-screencast.exe --probe
+
+      - name: Make Windows bundle
+        run: bash scripts/make-windows-bundle.sh
+
+      - name: Upload Windows bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Backstop-AOA-Screencast-windows-x64
+          path: dist/*windows-x64.zip
+          if-no-files-found: error
