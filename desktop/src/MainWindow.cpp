@@ -52,7 +52,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             Qt::QueuedConnection);
     session_->start();
 
-    // Stop Lubuntu's screensaver and idle blanking while the viewer is open.
+    // Stop the screensaver and idle blanking while the viewer is open.
     awake_ = new Awake(this);
 }
 

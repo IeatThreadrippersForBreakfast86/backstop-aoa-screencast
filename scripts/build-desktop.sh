@@ -24,6 +24,15 @@ cmake -S "${ROOT}/desktop" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release
 cmake --build "${BUILD_DIR}" -j"$(nproc)"
 
 echo
-echo "Built: ${BUILD_DIR}/backstop-aoa-screencast"
-echo "Run:   ${BUILD_DIR}/backstop-aoa-screencast"
-echo "Probe: ${BUILD_DIR}/backstop-aoa-screencast --probe"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    echo "Built: ${BUILD_DIR}/backstop-aoa-screencast.exe"
+    echo "Run:   PATH=\"${FFMPEG_PREFIX}/bin:\$PATH\" ${BUILD_DIR}/backstop-aoa-screencast.exe"
+    echo "Probe: PATH=\"${FFMPEG_PREFIX}/bin:\$PATH\" ${BUILD_DIR}/backstop-aoa-screencast.exe --probe"
+    ;;
+  *)
+    echo "Built: ${BUILD_DIR}/backstop-aoa-screencast"
+    echo "Run:   ${BUILD_DIR}/backstop-aoa-screencast"
+    echo "Probe: ${BUILD_DIR}/backstop-aoa-screencast --probe"
+    ;;
+esac

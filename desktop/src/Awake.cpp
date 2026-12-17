@@ -1,10 +1,16 @@
 #include "Awake.h"
 
-#include <QDBusConnection>
-#include <QDBusMessage>
 #include <QProcess>
 #include <QStandardPaths>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#if defined(BACKSTOP_HAVE_DBUS) && !defined(_WIN32)
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QVariant>
+#endif
 
 namespace {
 
@@ -16,8 +22,10 @@ QString appReason() { return QStringLiteral("Backstop AOA Screencast shows the p
 }  // namespace
 
 Awake::Awake(QObject* parent) : QObject(parent) {
+#ifndef _WIN32
     pokeTimer_.setInterval(kPokeIntervalMs);
     connect(&pokeTimer_, &QTimer::timeout, this, &Awake::pokeXScreenSaver);
+#endif
 }
 
 Awake::~Awake() { stop(); }
@@ -25,15 +33,23 @@ Awake::~Awake() { stop(); }
 void Awake::start() {
     if (active_) return;
     active_ = true;
+#ifdef _WIN32
+    // No window, process or session object is needed: the state stays until stop().
+    SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
+#else
     inhibitScreenSaver();
     startLogindLock();
     pokeXScreenSaver();
     pokeTimer_.start();
+#endif
 }
 
 void Awake::stop() {
     if (!active_) return;
     active_ = false;
+#ifdef _WIN32
+    SetThreadExecutionState(ES_CONTINUOUS);
+#else
     pokeTimer_.stop();
 
     if (xscreensaver_ != nullptr && xscreensaver_->state() != QProcess::NotRunning) {
@@ -42,9 +58,12 @@ void Awake::stop() {
     }
     releaseScreenSaver();
     stopLogindLock();
+#endif
 }
 
 void Awake::inhibitScreenSaver() {
+#ifdef BACKSTOP_HAVE_DBUS
+    if (screenSaverHeld_) return;
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return;
 
@@ -61,9 +80,11 @@ void Awake::inhibitScreenSaver() {
     if (cookie == 0) return;
     inhibitCookie_ = cookie;
     screenSaverHeld_ = true;
+#endif
 }
 
 void Awake::releaseScreenSaver() {
+#ifdef BACKSTOP_HAVE_DBUS
     if (!screenSaverHeld_) return;
     screenSaverHeld_ = false;
     const unsigned int cookie = inhibitCookie_;
@@ -79,6 +100,7 @@ void Awake::releaseScreenSaver() {
         QStringLiteral("UnInhibit"));
     call << cookie;
     bus.call(call, QDBus::Block, 1500);
+#endif
 }
 
 void Awake::startLogindLock() {

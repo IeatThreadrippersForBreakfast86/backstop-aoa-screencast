@@ -34,6 +34,12 @@ qint64 monoUs() {
         .count();
 }
 
+size_t boundedTextLength(const char* text, size_t maxLength) {
+    const void* end = std::memchr(text, 0, maxLength);
+    if (end == nullptr) return maxLength;
+    return static_cast<size_t>(static_cast<const char*>(end) - text);
+}
+
 struct FramePool {
     struct Slot {
         std::shared_ptr<QImage> image;
@@ -406,10 +412,11 @@ void Worker::handleHelloAck(const uint8_t* payload, uint32_t length) {
     const int displayWidth = static_cast<int>(readU32(payload + 4));
     const int displayHeight = static_cast<int>(readU32(payload + 8));
     const char* nameStart = reinterpret_cast<const char*>(payload + 12);
-    deviceName_ = QString::fromUtf8(nameStart, static_cast<int>(strnlen(nameStart, 64)));
+    deviceName_ =
+        QString::fromUtf8(nameStart, static_cast<int>(boundedTextLength(nameStart, 64)));
     const char* versionStart = reinterpret_cast<const char*>(payload + 76);
     const QString appVersion =
-        QString::fromUtf8(versionStart, static_cast<int>(strnlen(versionStart, 32)));
+        QString::fromUtf8(versionStart, static_cast<int>(boundedTextLength(versionStart, 32)));
     haveHelloAck_ = true;
     lastError_.clear();
     deviceLabel_ = QStringLiteral("%1 · Android API %2 · display %3×%4 · app %5")

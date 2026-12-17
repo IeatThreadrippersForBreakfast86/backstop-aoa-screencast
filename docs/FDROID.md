@@ -19,13 +19,11 @@ source. This file states the facts F-Droid needs and what is still open.
 | Issue tracker | https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast/issues |
 | Categories | System; Connectivity (suggested) |
 
-## Build recipe (metadata build section)
+## Build recipe (metadatas / build section)
 
-- Subdirectory: `android/app` (the Gradle app module; Gradle finds the root
-  `android/settings.gradle.kts` above it, and the APK is written to
-  `android/app/build/outputs/apk/release/`)
-- Build command: `assembleRelease` via `gradle: - yes` (F-Droid supplies its own
-  signing configuration; the repository contains no signing key and no release build)
+- Subdirectory: `android`
+- Build command: `./gradlew assembleRelease` (F-Droid supplies its own signing
+  configuration; the repository contains no signing key and no release build)
 - Output: `android/app/build/outputs/apk/release/app-release-unsigned.apk`
 - Gradle: 8.9 (`android/gradle/wrapper/gradle-wrapper.properties`)
 - Android Gradle Plugin: 8.7.3; Kotlin: 2.0.21; JDK 17
@@ -138,8 +136,8 @@ SDK and takes more setup; the GitLab CI test build is the easier check.
 ## Build locally (same as F-Droid)
 
 ```bash
-cd android/app
-JAVA_HOME=/path/to/jdk17 ../gradlew assembleRelease
+cd android
+JAVA_HOME=/path/to/jdk17 ./gradlew assembleRelease
 ```
 
 The output is an unsigned release APK at

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Install everything Backstop AOA Screencast Desktop needs to build on Lubuntu 22.04/24.04.
-# Run with sudo:  sudo scripts/install-deps-desktop.sh
+# Install everything Backstop AOA Screencast Desktop needs to build on Debian, Ubuntu
+# and Linux Mint (systems that use apt). Run with sudo:  sudo scripts/install-deps-desktop.sh
+# On Fedora, Arch, openSUSE, FreeBSD or Windows see docs/INSTALL.md.
 #
 # FFmpeg is NOT installed from the distribution: Ubuntu's libavcodec is built
 # with GPL parts (libx264, libx265, ...). Build the LGPL-only FFmpeg with

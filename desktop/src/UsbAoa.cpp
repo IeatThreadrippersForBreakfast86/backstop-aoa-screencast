@@ -32,6 +32,16 @@ bool isAccessoryPid(uint16_t pid) {
     return pid >= kAccessoryPidBase && pid <= kAccessoryPidLast;
 }
 
+std::string openHint() {
+#ifdef _WIN32
+    // Windows has no built-in driver for the AOA vendor interface. WinUSB must be
+    // bound to the phone before libusb can open it.
+    return "install the WinUSB driver for the phone with Zadig (see docs/INSTALL.md)";
+#else
+    return "check the udev rule and your group membership (see docs/INSTALL.md)";
+#endif
+}
+
 std::vector<uint16_t> allowedVendors() {
     std::vector<uint16_t> vendors{kGoogleVendorId};
     const char* env = std::getenv("BACKSTOP_VENDOR_IDS");
@@ -183,26 +193,31 @@ int UsbAoa::openAccessory(std::string& error, std::string& info) {
         return -1;
     }
     libusb_device** list = nullptr;
-    const ssize_t count = libusb_get_device_list(context_, &list);
+    const auto count = libusb_get_device_list(context_, &list);
     if (count < 0) {
         error = std::string("cannot list USB devices: ") + libusb_error_name(static_cast<int>(count));
         return -1;
     }
 
     int result = -1;
-    for (ssize_t i = 0; i < count; ++i) {
+    bool sawAccessoryButLocked = false;
+    for (auto i = 0; i < count; ++i) {
         libusb_device* device = list[i];
         libusb_device_descriptor desc{};
         if (libusb_get_device_descriptor(device, &desc) != 0) continue;
         if (!isAccessoryPid(desc.idProduct)) continue;
 
         libusb_device_handle* handle = nullptr;
-        if (libusb_open(device, &handle) != 0) continue;
+        if (libusb_open(device, &handle) != 0) {
+            sawAccessoryButLocked = true;
+            continue;
+        }
 
         uint8_t epIn = 0;
         uint8_t epOut = 0;
         int interfaceNumber = -1;
         if (openCandidate(handle, epIn, epOut, interfaceNumber) != 0) {
+            sawAccessoryButLocked = true;
             libusb_close(handle);
             continue;
         }
@@ -231,7 +246,13 @@ int UsbAoa::openAccessory(std::string& error, std::string& info) {
     }
 
     libusb_free_device_list(list, 1);
-    if (result != 0) error = "no AOA accessory found";
+    if (result != 0) {
+        if (sawAccessoryButLocked) {
+            error = "found an AOA accessory but cannot open it; " + openHint();
+        } else {
+            error = "no AOA accessory found";
+        }
+    }
     return result;
 }
 
@@ -242,7 +263,7 @@ int UsbAoa::switchPhoneToAccessory(std::string& error) {
     }
     const std::vector<uint16_t> vendors = allowedVendors();
     libusb_device** list = nullptr;
-    const ssize_t count = libusb_get_device_list(context_, &list);
+    const auto count = libusb_get_device_list(context_, &list);
     if (count < 0) {
         error = "cannot list USB devices";
         return -1;
@@ -250,7 +271,7 @@ int UsbAoa::switchPhoneToAccessory(std::string& error) {
 
     int result = -1;
     std::string lastError = "no Android phone in normal USB mode found";
-    for (ssize_t i = 0; i < count; ++i) {
+    for (auto i = 0; i < count; ++i) {
         libusb_device* device = list[i];
         libusb_device_descriptor desc{};
         if (libusb_get_device_descriptor(device, &desc) != 0) continue;
@@ -259,7 +280,7 @@ int UsbAoa::switchPhoneToAccessory(std::string& error) {
 
         libusb_device_handle* handle = nullptr;
         if (libusb_open(device, &handle) != 0) {
-            lastError = "cannot open the phone; check the udev rule and your group membership";
+            lastError = "cannot open the phone; " + openHint();
             continue;
         }
 
@@ -316,11 +337,11 @@ std::string UsbAoa::describeDevices() {
         if (!init(error)) return error;
     }
     libusb_device** list = nullptr;
-    const ssize_t count = libusb_get_device_list(context_, &list);
+    const auto count = libusb_get_device_list(context_, &list);
     if (count < 0) return "cannot list USB devices";
 
     std::ostringstream out;
-    for (ssize_t i = 0; i < count; ++i) {
+    for (auto i = 0; i < count; ++i) {
         libusb_device* device = list[i];
         libusb_device_descriptor desc{};
         if (libusb_get_device_descriptor(device, &desc) != 0) continue;

@@ -6,17 +6,18 @@
 class QProcess;
 
 /**
- * Keeps the laptop awake while the viewer is open.
+ * Keeps the receiver screen awake while the viewer is open.
  *
- * It asks the desktop to stop the screensaver and the idle blanking:
- *  - the freedesktop ScreenSaver D-Bus interface (Lubuntu's xscreensaver
- *    honours it through xscreensaver-systemd; no extra packages are needed),
+ * Windows 10/11: SetThreadExecutionState(ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED).
+ *   The state is released when the window closes.
+ * Linux/BSD: asks the desktop to stop the screensaver and idle blanking:
+ *  - the freedesktop ScreenSaver D-Bus interface (when Qt D-Bus is available),
  *  - a systemd-logind idle lock through systemd-inhibit, which stops automatic
  *    suspend on idle where the session honours it,
  *  - xscreensaver-command --deactivate every 25 s, a fallback for desktops
  *    where the D-Bus name is not present.
  *
- * All three are optional. A missing service or program is ignored.
+ * Every mechanism is optional. A missing service or program is ignored.
  */
 class Awake : public QObject {
     Q_OBJECT

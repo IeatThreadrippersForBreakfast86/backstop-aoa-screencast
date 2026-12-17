@@ -3,7 +3,12 @@
 Start with the probe. It needs no display and no phone app:
 
 ```bash
+# Linux
 desktop/build/backstop-aoa-screencast --probe
+
+# Windows, in the MSYS2 MINGW64 shell after building
+export PATH="$PWD/.ffmpeg/bin:$PATH"
+./desktop/build/backstop-aoa-screencast.exe --probe
 ```
 
 It lists every Google USB device with its speed, then tries to open an accessory interface.
@@ -14,17 +19,48 @@ It lists every Google USB device with its speed, then tries to open an accessory
    seconds; check that the phone is unlocked.
 2. `--probe` shows no device at all:
    - Try another cable. Many USB-C cables have power wires only.
-   - Try another port. Prefer a port on the laptop, not a hub.
-   - `lsusb | grep 18d1` must show a line. If it does not, the kernel does not see the
+   - Try another port. Prefer a port on the computer, not a hub.
+   - On Linux, `lsusb | grep 18d1` must show a line. If it does not, the kernel does not see the
      phone and nothing in Backstop AOA Screencast can help.
+   - On Windows, open Device Manager and look under USB devices. An unknown device with a
+     yellow mark means Windows has no driver for it yet (see the Windows section below).
 3. `--probe` shows `18d1:4ee7` (normal mode) but the switch keeps failing:
    - Set the phone's USB preference to **File transfer / Android Auto**. In “No data
      transfer” or “Charging only” the phone rejects the AOA vendor requests.
-   - `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` means permissions: install
+   - On Linux, `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` means permissions: install
      `desktop/udev/99-backstop-aoa-screencast.rules`, reload udev, unplug and replug. Confirm your user is
      at the active seat (`loginctl show-session $(loginctl | awk '/'"$USER"'/{print $1; exit}') -p Active`).
+   - On Windows, `cannot open the phone; install the WinUSB driver for the phone with Zadig`
+     means the WinUSB driver is not bound to the phone in normal mode. See the Windows
+     section below.
    - `GET_PROTOCOL failed` with `LIBUSB_ERROR_PIPE` means the phone refused AOA. Change the
      USB preference as above and replug.
+
+## Windows: driver and window problems
+
+Windows needs the WinUSB driver from Zadig for both phone identities: the normal
+phone (`18d1:4ee7` or similar) and the accessory (`18d1:2d00`). Follow
+[docs/INSTALL.md](docs/INSTALL.md) section 3.
+
+- **`cannot open the phone; install the WinUSB driver for the phone with Zadig`**: run
+  Zadig with the phone in **File transfer** mode, select the phone, install **WinUSB**,
+  then start the receiver again.
+- **`found an AOA accessory but cannot open it; install the WinUSB driver for the phone
+  with Zadig`**: the first driver is in place and the phone switched to accessory mode
+  (`18d1:2d00`). Keep the receiver window open, open Zadig again, select
+  **Backstop AOA Screencast** (`18d1:2d00`) and install **WinUSB** for it. The receiver
+  picks it up within a few seconds.
+- **Windows asks before running the program**: the build is not code-signed. Choose
+  **More info → Run anyway**, or build the program yourself from source.
+- **A console window stays open**: that is normal for the Windows build. It shows the
+  status and any USB error; keep it open while casting.
+- **The phone no longer appears in File Explorer**: replacing the driver removes MTP
+  access for that phone identity on this PC. Open Device Manager, right-click the phone or
+  the accessory, choose **Uninstall device**, then reconnect the phone to restore the
+  Windows driver.
+- **Nothing works after installing the first driver, before the second**: the phone stays
+  in accessory mode while the receiver is open. Finish the second Zadig step before
+  closing the receiver.
 
 ## “Accessory: 18d1:2d00 … [AOA accessory]” but no video
 
@@ -90,12 +126,12 @@ capture permission is not asked again.
 
 ## The desktop window is too small or too big
 
-The window sizes itself to the laptop screen: the whole window always fits inside the usable
+The window sizes itself to the computer screen: the whole window always fits inside the usable
 area of the screen (without the taskbar), and the mirrored picture gets as much of that area
 as its shape allows. It repeats this after every rotation, because a landscape phone needs a
 wide window. The window frame is centred on the screen each time it sizes itself, and a check
 right after the window manager has placed the window pulls it back inside if an edge left the
-screen. The window title shows the laptop version, `Backstop AOA Screencast 1.2.0`. Press F11
+screen. The window title shows the receiver version, `Backstop AOA Screencast 1.2.0`. Press F11
 for fullscreen, which ignores the phone shape, or drag the window edge; the picture always
 keeps its aspect ratio.
 
@@ -104,19 +140,25 @@ applications: `xdpyinfo | grep dimensions` and `xrandr` show the real resolution
 with 768 lines leaves about 500 lines for a portrait phone after the status bar and the
 controls.
 
-## The laptop screen goes dark while I watch
+## The computer screen goes dark while I watch
 
-Backstop AOA Screencast asks Lubuntu to keep the screen on while its window is open. It sends an inhibit
-request to the desktop screensaver on the session bus (`org.freedesktop.ScreenSaver`), takes
-an idle lock through `systemd-inhibit`, and calls `xscreensaver-command --deactivate` every
-25 seconds. Lubuntu's xscreensaver answers the inhibit request through
-`xscreensaver-systemd`. When the window closes, Backstop AOA Screencast releases the locks and the normal
-screen settings apply again.
+On Windows 10/11, Backstop AOA Screencast calls `SetThreadExecutionState` with
+`ES_DISPLAY_REQUIRED` and `ES_SYSTEM_REQUIRED` while its window is open, and releases
+the request when the window closes.
+
+On Linux and BSD, Backstop AOA Screencast asks the desktop to keep the screen on while
+its window is open. It sends an inhibit request to the desktop screensaver on the
+session bus (`org.freedesktop.ScreenSaver`, when Qt D-Bus is available), takes an idle
+lock through `systemd-inhibit`, and calls `xscreensaver-command --deactivate` every
+25 seconds. On desktops whose xscreensaver uses `xscreensaver-systemd`, the inhibit
+request is answered. When the window closes, Backstop AOA Screencast releases the locks
+and the normal screen settings apply again.
 
 If the screen still goes dark, the screensaver in use may not listen to these requests.
-Open Menu → Preferences → Screensaver and set the mode to `Disable Screen Saver` or raise
-`Blank After`. Check the D-Bus name with `busctl --user list | grep ScreenSaver`; a running
-service is listed as `org.freedesktop.ScreenSaver`.
+Open the desktop's screensaver or power settings and disable automatic blanking or
+sleep while you watch. On Linux, check the D-Bus name with
+`busctl --user list | grep ScreenSaver`; a running service is listed as
+`org.freedesktop.ScreenSaver`.
 
 ## The phone still behaves like the old version
 
@@ -181,10 +223,11 @@ graphical session: check that `echo $DISPLAY` is not empty.
 
 | Message | Cause | Action |
 | --- | --- | --- |
-| `version 'GLIBC_2.39' not found` | The laptop is older than Lubuntu 24.04 | Build from source with `scripts/build-desktop.sh` |
+| `version 'GLIBC_2.39' not found` | The Linux system is older than Ubuntu 24.04, Linux Mint 22 or Debian 13 | Build from source with `scripts/build-desktop.sh` (docs/INSTALL.md section 2) |
 | `Could not load the Qt platform plugin "xcb"` | `/opt/backstop-aoa-screencast/plugins` is missing or was moved | Install again with `sudo sh install.sh` |
 | `cannot open shared object file` | The archive was partly extracted | Extract the full archive again |
-| `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` | The udev rule is not active | Check `/etc/udev/rules.d/99-backstop-aoa-screencast.rules`, reload udev, replug the cable |
+| `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` | The udev rule is not active (Linux) | Check `/etc/udev/rules.d/99-backstop-aoa-screencast.rules`, reload udev, replug the cable |
+| `found an AOA accessory but cannot open it` (Windows) | WinUSB is not bound to the accessory (`18d1:2d00`) | Keep the window open and install WinUSB for the accessory with Zadig (docs/INSTALL.md section 3) |
 
 Do not copy `bin/backstop-aoa-screencast` out of `/opt/backstop-aoa-screencast`: it needs its neighbouring
 `lib` and `plugins` directories. Start `backstop-aoa-screencast` instead.
