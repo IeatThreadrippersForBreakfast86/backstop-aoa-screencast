@@ -1,10 +1,5 @@
-# F-Droid metadata for Backstop AOA Screencast.
-# Copy this file to metadata/org.backstop.aoascreencast.yml in a fork of
-# https://gitlab.com/fdroid/fdroiddata and open a merge request.
-# See docs/FDROID.md for the steps.
-
 Categories:
-  - System
+  - Cast
   - Connectivity
 License: GPL-3.0-or-later
 AuthorName: Matthew
