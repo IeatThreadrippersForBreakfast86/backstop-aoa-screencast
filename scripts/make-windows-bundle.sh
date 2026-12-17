@@ -73,6 +73,7 @@ add_dependencies() {
   for file in "$STAGE"/*.exe "$STAGE"/*.dll "$STAGE"/platforms/*.dll; do
     [ -f "$file" ] || continue
     while IFS= read -r line; do
+      line=${line#"${line%%[![:space:]]*}"}
       name=""
       path=""
       case "$line" in
