@@ -22,6 +22,8 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Foreground service that owns MediaProjection, the H.264 encoder and the virtual display.
@@ -50,7 +52,10 @@ class CaptureService : Service() {
         private const val RECONFIGURE_DELAY_MS = 300L
 
         /** Attempts to rebuild the stream at a new shape before keeping the current one. */
-        private const val MAX_RECONFIGURE_ATTEMPTS = 12
+        private const val MAX_RECONFIGURE_ATTEMPTS = 20
+
+        /** Attempts to rebuild a working encoder after a codec error, before giving up. */
+        private const val MAX_RECOVERY_ATTEMPTS = 8
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -63,7 +68,9 @@ class CaptureService : Service() {
 
     /** The encoder being prepared for a rotation; not live until the display feeds it. */
     @Volatile private var pendingEncoder: VideoEncoder? = null
-    @Volatile private var pendingCsd: ByteArray? = null
+
+    /** CONFIG of the pending encoder. Written by its drain thread, read on the main thread. */
+    private val pendingCsd = AtomicReference<ByteArray?>(null)
 
     private var virtualDisplay: VirtualDisplay? = null
 
@@ -81,6 +88,13 @@ class CaptureService : Service() {
     private var displayManager: DisplayManager? = null
     private var reconfiguring = false
     private var reconfigureAttempts = 0
+
+    // Encoder recovery. A codec error while casting is repaired, not fatal by itself.
+    private var recoveryAttempts = 0
+    private var lastRecoveryAt = 0L
+    private var recoveryScheduled = false
+    private var lastEncoderError: String? = null
+    private val lastLiveFrameAt = AtomicLong(0L)
 
     // Size the system reported for the captured display; it can arrive before the metrics.
     private var reportedDisplaySize: Pair<Int, Int>? = null
@@ -115,6 +129,11 @@ class CaptureService : Service() {
     }
 
     private val reconfigureTick = Runnable { applyDisplayGeometry() }
+
+    private val recoveryTick = Runnable {
+        recoveryScheduled = false
+        recoverStream()
+    }
 
     private val statsTick = object : Runnable {
         override fun run() {
@@ -262,6 +281,12 @@ class CaptureService : Service() {
         // that the drain thread produces would be discarded.
         lastBytes = 0
         lastStatsAt = SystemClock.elapsedRealtime()
+        recoveryAttempts = 0
+        lastRecoveryAt = 0
+        recoveryScheduled = false
+        lastEncoderError = null
+        lastLiveFrameAt.set(0)
+        pendingCsd.set(null)
         CastState.begin(codedWidth, codedHeight, codedFps, codedBitrate)
 
         val startWidth = codedWidth
@@ -335,17 +360,18 @@ class CaptureService : Service() {
         handler.postDelayed(reconfigureTick, RECONFIGURE_DELAY_MS)
     }
 
-    /** The captured display size: the size the system reported when it is plausible. */
-    private fun currentDisplayGeometry(): Pair<Int, Int> {
-        val reported = reportedDisplaySize
+    /** The plausible size the system reported for the captured region, if one is waiting. */
+    private fun takeReportedSize(): Pair<Int, Int>? {
+        val reported = reportedDisplaySize ?: return null
         reportedDisplaySize = null
-        if (reported != null && reported.first >= 320 && reported.second >= 320 &&
-            reported.first <= 8192 && reported.second <= 8192
-        ) {
-            return reported
-        }
-        return Settings.displaySize(this)
+        if (reported.first < 320 || reported.second < 320) return null
+        if (reported.first > 8192 || reported.second > 8192) return null
+        return reported
     }
+
+    /** The captured display size right now: the reported size when plausible, else metrics. */
+    private fun currentDisplayGeometry(): Pair<Int, Int> =
+        takeReportedSize() ?: Settings.displaySize(this)
 
     /**
      * Called once the display has settled after a rotation. The display metrics can lag the
@@ -364,9 +390,15 @@ class CaptureService : Service() {
 
     private fun applyDisplayGeometryOnce() {
         if (!CastState.casting) return
-        val (width, height) = currentDisplayGeometry()
+        val reported = takeReportedSize()
+        if (reported != null && reported.first == displayWidth && reported.second == displayHeight) {
+            // The system reports the shape the stream already has. Nothing changed.
+            reconfigureAttempts = 0
+            return
+        }
+        val (width, height) = reported ?: Settings.displaySize(this)
         if (width == displayWidth && height == displayHeight) {
-            // The system has not settled on the new size yet.
+            // The metrics still show the old shape. Look again shortly.
             retryGeometry()
             return
         }
@@ -381,9 +413,17 @@ class CaptureService : Service() {
         }
         if (reconfiguring) return
 
-        if (restartForGeometry(width, height, codedW, codedH)) {
+        // The old encoder is healthy here, so a failed switch puts the display back on it.
+        if (switchStream(width, height, codedW, codedH, restoreOnFail = true)) {
             reconfigureAttempts = 0
         } else {
+            if (encoder?.hasFailed() == true) {
+                // The failed switch also stopped the old encoder. Rebuild it with a new one.
+                if (lastEncoderError == null) {
+                    lastEncoderError = "Encoder failed during rotation"
+                }
+                scheduleRecovery()
+            }
             retryGeometry()
         }
     }
@@ -404,7 +444,8 @@ class CaptureService : Service() {
      * A rotation keeps two encoders alive for a moment. Frames and CONFIG messages from a
      * replaced encoder are dropped instead of reaching the desktop with the wrong shape, an
      * error from an encoder that never went live is ignored, and an error from the live one
-     * still ends the session. The codec calls these callbacks from its drain thread.
+     * starts a rebuild instead of ending the session. The codec calls these callbacks from
+     * its drain thread.
      */
     private fun createEncoder(width: Int, height: Int): VideoEncoder {
         var self: VideoEncoder? = null
@@ -418,7 +459,7 @@ class CaptureService : Service() {
                 when {
                     source == null -> {}
                     source === encoder -> onCodecConfig(csd, width, height)
-                    source === pendingEncoder -> pendingCsd = csd
+                    source === pendingEncoder -> pendingCsd.set(csd)
                 }
             },
             onFrame = { seq, keyframe, ptsUs, buffer, length, release ->
@@ -443,21 +484,78 @@ class CaptureService : Service() {
     }
 
     private fun handleEncoderError(source: VideoEncoder, message: String) {
-        if (source === pendingEncoder && source !== encoder) {
-            // The encoder prepared for a rotation failed before it went live. The rebuild
-            // sees the failure and the current stream keeps running.
-            Log.w(TAG, "new encoder failed during a rotation: $message")
-            return
-        }
         if (source !== encoder) {
-            Log.w(TAG, "ignoring an error from a replaced encoder: $message")
+            // An encoder prepared for a rotation, or one already replaced. The stream that
+            // is live now is a different codec, so this error does not touch it.
+            Log.w(TAG, "ignoring an error from an encoder that is not live: $message")
             return
         }
-        fail(message)
+        if (!CastState.casting) return
+        // A live codec error must not end the cast by itself. The projection is still valid,
+        // so the encoder is rebuilt at the current shape. Only repeated failures end it.
+        Log.w(TAG, "live encoder failed: $message")
+        lastEncoderError = message
+        scheduleRecovery()
+    }
+
+    private fun scheduleRecovery() {
+        if (!CastState.casting || recoveryScheduled) return
+        recoveryScheduled = true
+        handler.removeCallbacks(recoveryTick)
+        handler.postDelayed(recoveryTick, RECONFIGURE_DELAY_MS)
     }
 
     /**
-     * Rebuilds the encoder at the new shape and moves the existing virtual display onto it.
+     * Rebuilds the stream after the live encoder reported an error.
+     *
+     * Rotation can upset a codec on some phones, and that must not end the screen capture.
+     * A fresh encoder is created, the same virtual display is moved onto it and the desktop
+     * gets a new CONFIG. The attempt is repeated a few times before the session is ended.
+     */
+    private fun recoverStream() {
+        if (!CastState.casting) return
+        if (reconfiguring) {
+            scheduleRecovery()
+            return
+        }
+        if (virtualDisplay == null) {
+            fail(lastEncoderError ?: "The encoder stopped")
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        // Frames from a working encoder mean the previous attempt succeeded.
+        if (lastLiveFrameAt.get() > lastRecoveryAt) recoveryAttempts = 0
+        if (now - lastRecoveryAt > 10_000) recoveryAttempts = 0
+        lastRecoveryAt = now
+        if (recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
+            fail(lastEncoderError ?: "The encoder failed again and again")
+            return
+        }
+
+        val (width, height) = currentDisplayGeometry()
+        val (codedW, codedH) = Settings.codedSize(width, height, longEdge)
+        val live = encoder
+        if (live != null && !live.hasFailed() &&
+            codedW == codedWidth && codedH == codedHeight &&
+            width == displayWidth && height == displayHeight
+        ) {
+            // The rotation path already rebuilt the stream at the right shape.
+            lastEncoderError = null
+            return
+        }
+
+        recoveryAttempts++
+        Log.i(TAG, "rebuilding the stream at ${codedW}x$codedH (attempt $recoveryAttempts)")
+        if (switchStream(width, height, codedW, codedH, restoreOnFail = false)) {
+            handler.removeCallbacks(reconfigureTick)
+            reconfigureAttempts = 0
+        } else {
+            scheduleRecovery()
+        }
+    }
+
+    /**
+     * Builds a new encoder at the new shape and moves the existing virtual display onto it.
      *
      * Android 14 allows one createVirtualDisplay() call per projection, so the virtual display
      * is resized and given a new surface instead of being recreated. The projection token and
@@ -465,14 +563,17 @@ class CaptureService : Service() {
      *
      * Order matters. The new encoder starts first, then the display is resized and moved to
      * the new surface, and only then is the old encoder released: a virtual display whose
-     * surface is released first stops the whole projection. Any failure here keeps the
-     * current stream and is retried, so a rotation can never end the cast.
+     * surface is released first stops the whole projection. When [restoreOnFail] is true the
+     * old encoder is still healthy, so the display goes back to it if the switch fails.
+     *
+     * Every failure is reported back to the caller. Nothing here ends the cast.
      */
-    private fun restartForGeometry(
+    private fun switchStream(
         newDisplayWidth: Int,
         newDisplayHeight: Int,
         newWidth: Int,
-        newHeight: Int
+        newHeight: Int,
+        restoreOnFail: Boolean
     ): Boolean {
         val display = virtualDisplay ?: return false
         reconfiguring = true
@@ -480,18 +581,18 @@ class CaptureService : Service() {
         // Queued frames describe the old geometry, which the desktop is about to forget.
         Link.flushVideoFrames()
         val previous = encoder
-        val previousSurface = previous?.inputSurface
+        val previousSurface = if (restoreOnFail) previous?.inputSurface else null
 
         // The new encoder is prepared first. Its CONFIG is held back until the display can
         // feed it, so the desktop never hears about a shape that does not arrive.
-        pendingCsd = null
+        pendingCsd.set(null)
         val next = createEncoder(newWidth, newHeight)
         pendingEncoder = next
         val error = next.start()
         val surface = next.inputSurface
         if (error != null || surface == null || next.hasFailed()) {
             pendingEncoder = null
-            pendingCsd = null
+            pendingCsd.set(null)
             try {
                 next.stop()
             } catch (_: Throwable) {
@@ -506,9 +607,9 @@ class CaptureService : Service() {
             display.setSurface(surface)
         } catch (t: Throwable) {
             Log.w(TAG, "cannot move the display to ${newWidth}x$newHeight", t)
-            restoreDisplay(display, previousSurface)
+            if (restoreOnFail) restoreDisplay(display, previousSurface)
             pendingEncoder = null
-            pendingCsd = null
+            pendingCsd.set(null)
             try {
                 next.stop()
             } catch (_: Throwable) {
@@ -519,9 +620,9 @@ class CaptureService : Service() {
 
         if (next.hasFailed() || !CastState.casting) {
             Log.w(TAG, "new encoder failed while switching to ${newWidth}x$newHeight")
-            restoreDisplay(display, previousSurface)
+            if (restoreOnFail) restoreDisplay(display, previousSurface)
             pendingEncoder = null
-            pendingCsd = null
+            pendingCsd.set(null)
             try {
                 next.stop()
             } catch (_: Throwable) {
@@ -532,8 +633,7 @@ class CaptureService : Service() {
 
         // The display renders into the new encoder now. Its CONFIG goes out before any frame
         // at the new shape, because the queue is first in first out.
-        val csd = pendingCsd
-        pendingCsd = null
+        val csd = pendingCsd.getAndSet(null)
         if (csd != null && csd.isNotEmpty()) {
             onCodecConfig(csd, newWidth, newHeight)
         }
@@ -546,18 +646,41 @@ class CaptureService : Service() {
         displayWidth = newDisplayWidth
         displayHeight = newDisplayHeight
 
-        // The display no longer uses the old surface, so the old codec may go. Whatever it
-        // still produces is ignored: it is no longer the live encoder.
-        try {
-            previous?.stop()
-        } catch (t: Throwable) {
-            Log.w(TAG, "old encoder stop failed", t)
-        }
+        // The display no longer uses the old surface, so the old codec may go once the
+        // transport writer has finished the frame it was sending from it.
+        retireEncoder(previous)
 
         reconfiguring = false
         updateNotification()
-        Log.i(TAG, "rotation: now casting ${newWidth}x$newHeight")
+        Log.i(TAG, "stream is now ${newWidth}x$newHeight for display ${newDisplayWidth}x$newDisplayHeight")
         return true
+    }
+
+    /**
+     * Stops an encoder that is no longer live. The transport writer may still be sending a
+     * buffer that belongs to this codec, so the wait happens on a helper thread and the
+     * main thread stays free for the display callbacks.
+     */
+    private fun retireEncoder(previous: VideoEncoder?) {
+        if (previous == null) return
+        Thread({
+            try {
+                val deadline = SystemClock.elapsedRealtime() + 2000
+                while (Link.isWritingVideo() && SystemClock.elapsedRealtime() < deadline) {
+                    try {
+                        Thread.sleep(5)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+            try {
+                previous.stop()
+            } catch (t: Throwable) {
+                Log.w(TAG, "old encoder stop failed", t)
+            }
+        }, "pixelcast-encoder-retire").apply { isDaemon = true }.start()
     }
 
     /** Puts the display back on the previous size and surface after a failed switch. */
@@ -602,6 +725,7 @@ class CaptureService : Service() {
             release()
             return
         }
+        lastLiveFrameAt.set(SystemClock.elapsedRealtime())
         // Capture to encode latency, measured on the same monotonic clock the codec uses.
         val latencyUs = (System.nanoTime() / 1000L) - ptsUs
         if (latencyUs in 0..2_000_000) {
@@ -659,6 +783,10 @@ class CaptureService : Service() {
         if (finishing) return
         finishing = true
         stopWatchingDisplay()
+        handler.removeCallbacks(recoveryTick)
+        recoveryScheduled = false
+        recoveryAttempts = 0
+        lastEncoderError = null
         reconfiguring = false
         reconfigureAttempts = 0
         reportedDisplaySize = null
@@ -678,7 +806,7 @@ class CaptureService : Service() {
         val videoEncoder = encoder
         encoder = null
         pendingEncoder = null
-        pendingCsd = null
+        pendingCsd.set(null)
         try {
             videoEncoder?.stop()
         } catch (t: Throwable) {

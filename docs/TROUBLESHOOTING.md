@@ -76,9 +76,17 @@ capture permission is not asked again.
   not force an orientation. Check the `Capture` line in the phone UI for the coded size,
   for example `1920×864` in landscape.
 - A short freeze of about half a second at the turn is expected: the encoder is rebuilt.
-- The session no longer ends at a turn. If the new size cannot be set up, the phone keeps the
-  old picture and tries again, then leaves a warning in the app text. A screen capture error
-  now reads `Screen capture stopped by Android`; reconnecting needs a new capture dialog.
+- If the new encoder fails during the turn, the phone builds another one at the new shape and
+  keeps the screen capture running. If the encoder fails a few times in a row, the session
+  ends and the phone UI shows the reason.
+- If the new size cannot be set up, the phone keeps the old picture and tries again, then
+  leaves a warning in the app text.
+- If the desktop rejects the first decoder setup for the new shape, it waits for the next
+  keyframe, which carries the setup data again, and asks the phone for one. The picture
+  comes back without reconnecting.
+- A screen capture error reads `Screen capture stopped by Android`; reconnecting needs a new
+  capture dialog. Android stops the capture when the user stops it from the status bar,
+  when the phone screen locks, or when another app starts a screen capture.
 
 ## The desktop window is too small or too big
 
@@ -87,7 +95,7 @@ area of the screen (without the taskbar), and the mirrored picture gets as much 
 as its shape allows. It repeats this after every rotation, because a landscape phone needs a
 wide window. The window frame is centred on the screen each time it sizes itself, and a check
 right after the window manager has placed the window pulls it back inside if an edge left the
-screen. The window title shows the laptop version, `PixelCast 1.1.3 Hotfix`. Press F11
+screen. The window title shows the laptop version, `PixelCast 1.1.4`. Press F11
 for fullscreen, which ignores the phone shape, or drag the window edge; the picture always
 keeps its aspect ratio.
 
@@ -113,7 +121,7 @@ service is listed as `org.freedesktop.ScreenSaver`.
 ## The phone still behaves like the old version
 
 The phone UI shows the app version under the title, for example
-`USB screen mirroring · AOA 2.0 · v1.1.3`, and the desktop header shows `app 1.1.3`. If the
+`USB screen mirroring · AOA 2.0 · v1.1.4`, and the desktop header shows `app 1.1.4`. If the
 numbers differ, copy the new APK to the phone again and install it over the old one. The
 Android package installer keeps the old version when the file was cached by the browser;
 the download page uses a file name with the version in it for that reason.

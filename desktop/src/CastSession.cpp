@@ -426,6 +426,7 @@ void Worker::handleConfig(const uint8_t* payload, uint32_t length) {
     if (length < 20) return;
     const int width = static_cast<int>(readU32(payload));
     const int height = static_cast<int>(readU32(payload + 4));
+    if (width <= 0 || height <= 0) return;
     const int fps = static_cast<int>(readU32(payload + 8));
     const int bitrate = static_cast<int>(readU32(payload + 12));
     const uint32_t csdSize = readU32(payload + 16);
@@ -436,34 +437,45 @@ void Worker::handleConfig(const uint8_t* payload, uint32_t length) {
         openCsd_.size() == csdSize && (csd == nullptr || std::memcmp(openCsd_.data(), csd, csdSize) == 0);
     const bool sameShape = decoder_.isOpen() && width == width_ && height == height_;
 
-    // The phone repeats SPS/PPS with every keyframe, so an unchanged CONFIG keeps the
-    // decoder that is already open. A new shape or new SPS/PPS reopens it.
-    if (!(sameCsd && sameShape)) {
-        std::string error;
-        if (!decoder_.open(csd, csdSize, error)) {
-            // A CSD the decoder rejects must not freeze the picture. The encoder repeats
-            // SPS/PPS in front of every keyframe, so FFmpeg can configure itself from the stream.
-            std::string retryError;
-            if (!decoder_.open(nullptr, 0, retryError)) {
-                fail(QStringLiteral("Decoder failed: %1")
-                         .arg(QString::fromStdString(error + "; " + retryError)));
-                return;
-            }
-        }
-        if (csd != nullptr && csdSize > 0) {
-            openCsd_.assign(reinterpret_cast<const char*>(csd), csdSize);
-        } else {
-            openCsd_.clear();
-        }
-    }
-
+    // The new geometry is valid from here on, whether or not the decoder can use the CSD.
+    // A frame of the old shape that arrives later must be dropped, not decoded.
     width_ = width;
     height_ = height;
     announcedFps_ = fps;
     announcedBitrate_ = bitrate;
     streaming_ = true;
-    lastError_.clear();
     lastFrameAt_ = monoUs();
+
+    // The phone repeats SPS/PPS with every keyframe, so an unchanged CONFIG keeps the
+    // decoder that is already open. A new shape or new SPS/PPS reopens it.
+    if (!(sameCsd && sameShape)) {
+        std::string error;
+        bool opened = decoder_.open(csd, csdSize, error);
+        if (!opened) {
+            // A CSD the decoder rejects must not freeze the picture. The encoder repeats
+            // SPS/PPS in front of every keyframe, so FFmpeg can configure itself from the
+            // stream; handleVideo opens the decoder that way on the next frame of this shape.
+            std::string retryError;
+            opened = decoder_.open(nullptr, 0, retryError);
+            if (!opened) error += "; " + retryError;
+        }
+        if (opened) {
+            lastError_.clear();
+            if (csd != nullptr && csdSize > 0) {
+                openCsd_.assign(reinterpret_cast<const char*>(csd), csdSize);
+            } else {
+                openCsd_.clear();
+            }
+        } else {
+            // Keep the session alive. The decoder is retried when frames arrive.
+            openCsd_.clear();
+            lastError_ = QStringLiteral("Decoder failed: %1").arg(QString::fromStdString(error));
+            requestKeyframe();
+        }
+    } else {
+        lastError_.clear();
+    }
+
     // A CONFIG also arrives when the phone rotates, so this reports the new shape.
     setStatus(QStringLiteral("Streaming %1×%2 @ %3 fps, %4 Mbit/s")
                   .arg(width)
@@ -484,10 +496,6 @@ void Worker::handleVideo(const uint8_t* payload, uint32_t length) {
         ++dropped_;
         return;
     }
-    if (!decoder_.isOpen()) {
-        ++dropped_;
-        return;
-    }
     if (header.width != width_ || header.height != height_) {
         // A frame from before a rotation: the next CONFIG and keyframe describe the new
         // picture. Dropping it keeps the old shape from reaching the new decoder.
@@ -500,6 +508,18 @@ void Worker::handleVideo(const uint8_t* payload, uint32_t length) {
         ++crcErrors_;
         if (monoUs() - lastKeyframeAt_ > 300 * 1000) requestKeyframe();
         return;
+    }
+    if (!decoder_.isOpen()) {
+        // The last CONFIG did not give the decoder a usable CSD. Every keyframe repeats
+        // SPS/PPS, so FFmpeg can configure itself from the stream. This keeps a rotation
+        // from leaving the picture frozen.
+        std::string openError;
+        if (!decoder_.open(nullptr, 0, openError)) {
+            ++dropped_;
+            if (monoUs() - lastKeyframeAt_ > 300 * 1000) requestKeyframe();
+            return;
+        }
+        openCsd_.clear();
     }
 
     auto image = acquireImage();

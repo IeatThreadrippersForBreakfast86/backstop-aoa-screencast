@@ -11,9 +11,9 @@ Static page plus an R2 bucket that serves the two large packages.
 | Path | Served from | Size |
 | --- | --- | --- |
 | `/` | `public/index.html` | 5 KB |
-| `/PixelCast-1.1.3.apk` | `public/PixelCast-1.1.3.apk` (static asset) | 845 KB |
-| `/download/PixelCast-1.1.3-hotfix-linux-x64-offline.tar.gz` | R2 key of the same name | 67 MB |
-| `/download/pixelcast_1.1.3-hotfix_amd64.deb` | R2 key of the same name | 55 MB |
+| `/PixelCast-1.1.4.apk` | `public/PixelCast-1.1.4.apk` (static asset) | 846 KB |
+| `/download/PixelCast-1.1.4-linux-x64-offline.tar.gz` | R2 key of the same name | 67 MB |
+| `/download/pixelcast_1.1.4_amd64.deb` | R2 key of the same name | 55 MB |
 
 The Worker streams R2 objects with `Content-Disposition: attachment` and Range
 support, so a stopped download can continue.

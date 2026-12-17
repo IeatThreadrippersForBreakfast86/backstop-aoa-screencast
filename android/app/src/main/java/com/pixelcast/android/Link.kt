@@ -13,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object Link {
 
-    const val APP_VERSION = "1.1.3"
+    const val APP_VERSION = "1.1.4"
 
     private var transport: AoaTransport? = null
     private var appContext: Context? = null
@@ -73,6 +73,9 @@ object Link {
     fun flushVideoFrames() {
         transport?.flushVideoFrames()
     }
+
+    /** True while the transport writer is sending a video frame. */
+    fun isWritingVideo(): Boolean = transport?.isWritingVideo() == true
 
     fun snapshot(): AoaTransport.Snapshot? = transport?.snapshot()
 

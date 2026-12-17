@@ -154,6 +154,9 @@ class AoaTransport(private val appContext: Context) {
         }
     }
 
+    /** True while the writer thread is sending a video frame from an encoder buffer. */
+    fun isWritingVideo(): Boolean = writingVideo
+
     /**
      * Drops every queued video frame and waits until the writer is no longer touching an
      * encoded buffer. Called before the codec is released, so no buffer can outlive it.
