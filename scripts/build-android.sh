@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Build the PixelCast Android APK without Android Studio.
+# Build the Backstop AOA Screencast Android APK without Android Studio.
 # Needs JDK 17 and the Android SDK (platform 35, build-tools 35.0.0).
+# The app uses only Android platform APIs: no AndroidX, no Google Play services.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,9 +37,10 @@ else
 fi
 
 mkdir -p "${ROOT}/dist"
-cp -f app/build/outputs/apk/debug/app-debug.apk "${ROOT}/dist/PixelCast-debug.apk"
+cp -f app/build/outputs/apk/debug/app-debug.apk "${ROOT}/dist/Backstop-AOA-Screencast-debug.apk"
 
 echo
-echo "APK: ${ROOT}/dist/PixelCast-debug.apk"
+echo "APK: ${ROOT}/dist/Backstop-AOA-Screencast-debug.apk"
 echo "Install it on the phone by copying the file and tapping it, or with your preferred"
-echo "normal APK installer. PixelCast does not use ADB."
+echo "normal APK installer. Backstop AOA Screencast does not use ADB."
+echo "The application ID is org.backstop.aoascreencast."

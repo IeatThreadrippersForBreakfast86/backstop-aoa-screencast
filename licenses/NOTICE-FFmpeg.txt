@@ -1,0 +1,31 @@
+FFmpeg libraries shipped with Backstop AOA Screencast Desktop
+=============================================================
+
+Files:
+  libavcodec.so.60, libavutil.so.58, libswscale.so.7
+
+Version: FFmpeg 6.1.2, built from source for this project. The build script is
+scripts/build-ffmpeg-lgpl.sh in the repository.
+
+Configure flags:
+  --disable-gpl --disable-nonfree --enable-version3 --disable-autodetect
+  --disable-debug --disable-doc --disable-programs --disable-network
+  --disable-avdevice --disable-avfilter --disable-avformat --disable-postproc
+  --disable-swresample --disable-everything --enable-avcodec --enable-avutil
+  --enable-swscale --enable-decoder=h264 --enable-parser=h264 --enable-shared
+  --disable-static --disable-x86asm
+
+License: GNU Lesser General Public License, version 3 or later
+(LGPL-3.0-or-later), as printed by the FFmpeg configure script:
+"License: LGPL version 3 or later".
+
+The build contains no GPL parts and no non-free parts. Only the H.264 decoder,
+its parser and the colour converter (swscale) are enabled. FFmpeg is NOT linked
+with libx264, libx265, libxvidcore or any other GPL codec library.
+
+Full license text: LGPL-3.0.txt and GPL-3.0.txt.
+FFmpeg source code: https://ffmpeg.org/releases/ffmpeg-6.1.2.tar.gz
+(SHA-256 def310d21e40c39e6971a6bcd07fba78ca3ce39cc01ffda4dca382599dc06312).
+
+Copyright: see the FFmpeg COPYING.LGPLv3 and the source files; the FFmpeg
+project is at https://ffmpeg.org/ .

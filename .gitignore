@@ -10,11 +10,11 @@ android/.idea/
 # Desktop
 desktop/build/
 build/
+.ffmpeg/
+
+# Offline packages and APK build output (release files live in the download bucket)
+dist/
 
 # Editors and OS
 .vscode/
 .DS_Store
-
-# offline packages (large build outputs)
-dist/*.tar.gz
-dist/*.deb

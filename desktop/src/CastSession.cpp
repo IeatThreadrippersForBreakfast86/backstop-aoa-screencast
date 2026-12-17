@@ -310,7 +310,7 @@ void Worker::cancelReads() {
     } else {
         // libusb still owns these transfers, so freeing them or their buffers would be a
         // use-after-free. Leak both and forget them; the OS reclaims them at exit.
-        qWarning() << "PixelCast: leaking" << readsInFlight_ << "in-flight USB transfers";
+        qWarning() << "Backstop: leaking" << readsInFlight_ << "in-flight USB transfers";
         for (int i = 0; i < kReadsInFlight; ++i) {
             transfers_[i] = nullptr;
             buffers_[i] = nullptr;
@@ -339,7 +339,7 @@ void Worker::sendHello() {
     putU16(payload, kVersion);
     putU16(payload, static_cast<uint16_t>(kMaxPayload / 1024));
     putU32(payload, 0);
-    const char* name = "PixelCast Desktop";
+    const char* name = "Backstop Desktop";
     for (size_t i = 0; i < 32; ++i) {
         payload.push_back(i < std::strlen(name) ? static_cast<uint8_t>(name[i]) : 0);
     }
@@ -673,7 +673,7 @@ void Worker::run() {
     cancelReads();
     usb_.closeDevice();
     usb_.shutdown();
-    qInfo() << "PixelCast USB worker stopped";
+    qInfo() << "Backstop AOA Screencast USB worker stopped";
 }
 
 // -------------------------------------------------------------------------- session
@@ -684,7 +684,7 @@ CastSession::CastSession(QObject* parent) : QObject(parent) {
     connect(&thread_, &QThread::started, worker_, &Worker::run);
     connect(worker_, &Worker::frame, this, &CastSession::frameReady, Qt::QueuedConnection);
     connect(worker_, &Worker::stats, this, &CastSession::statsChanged, Qt::QueuedConnection);
-    thread_.setObjectName(QStringLiteral("pixelcast-usb"));
+    thread_.setObjectName(QStringLiteral("backstop-usb"));
 }
 
 CastSession::~CastSession() { shutdown(); }
@@ -701,7 +701,7 @@ void CastSession::shutdown() {
             delete worker_;
         } else {
             // Never delete a QObject that a running thread still uses.
-            qWarning() << "PixelCast: USB worker did not stop; leaving it to process exit";
+            qWarning() << "Backstop: USB worker did not stop; leaving it to process exit";
         }
         worker_ = nullptr;
     }

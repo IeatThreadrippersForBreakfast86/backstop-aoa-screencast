@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.pixelcast.android"
+    namespace = "org.backstop.aoascreencast"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pixelcast.android"
+        applicationId = "org.backstop.aoascreencast"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.4"
+        versionCode = 6
+        versionName = "1.2.0"
     }
 
     buildTypes {
@@ -42,6 +42,6 @@ android {
 }
 
 dependencies {
-    // Intentionally empty. PixelCast uses only Android platform APIs so that it can be
+    // Intentionally empty. Backstop AOA Screencast uses only Android platform APIs so that it can be
     // installed on a restricted profile with no Google services and no support libraries.
 }

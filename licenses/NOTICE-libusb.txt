@@ -1,0 +1,13 @@
+libusb 1.0 shipped with Backstop AOA Screencast Desktop
+======================================================
+
+File: libusb-1.0.so.0 (Ubuntu 24.04 package libusb-1.0-0, version 1.0.27).
+
+License: GNU Lesser General Public License, version 2.1 or later
+(LGPL-2.1-or-later).
+
+Full license text: LGPL-2.1.txt and GPL-3.0.txt.
+The Debian copyright file with the complete list of authors and notices is
+in packages/libusb-1.0-0.txt.
+
+Source: https://libusb.info/ and https://github.com/libusb/libusb

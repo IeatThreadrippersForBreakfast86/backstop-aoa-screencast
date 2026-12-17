@@ -4,7 +4,7 @@
      0 = manufacturer, 1 = model, 2 = description, 3 = version, 4 = URI. -->
 <resources>
     <usb-accessory
-        manufacturer="PixelCast"
-        model="PixelCast Mirror"
+        manufacturer="Backstop"
+        model="Backstop AOA Screencast"
         version="2.0" />
 </resources>

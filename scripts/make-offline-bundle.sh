@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
-# Build a self-contained offline package for PixelCast Desktop.
+# Build a self-contained offline package for Backstop AOA Screencast Desktop.
 #
-# The package holds the binary, every shared library it needs (Qt, FFmpeg,
-# libusb, ...), the Qt X11/offscreen platform plugins, the udev rule, the APK
-# and an installer. Installing it on the target laptop needs no network.
+# The package holds the binary, every shared library it needs (Qt, the LGPL
+# FFmpeg build, libusb, ...), the Qt X11/offscreen platform plugins, the udev
+# rule, the APK, the license texts and an installer. Installing it on the
+# target laptop needs no network.
+#
+# Only redistributable libraries are allowed in the package: LGPL, BSD, MIT,
+# Apache-2.0 and similar. GPL-only codec libraries (libx264, libx265, ...) are
+# rejected. Build FFmpeg with scripts/build-ffmpeg-lgpl.sh first.
 #
 # Usage:
-#   bash scripts/make-offline-bundle.sh [path/to/pixelcast-desktop]
+#   bash scripts/make-offline-bundle.sh [path/to/backstop-aoa-screencast]
 #
 # Output:
-#   dist/PixelCast-<version>-linux-x64-offline.tar.gz
-#   dist/pixelcast_<version>_amd64.deb          (when dpkg-deb is available)
+#   dist/Backstop-AOA-Screencast-<version>-linux-x64-offline.tar.gz
+#   dist/backstop-aoa-screencast_<version>_amd64.deb   (when dpkg-deb is available)
 
 set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=1.1.4
-NAME="PixelCast-$VERSION-linux-x64"
-BIN=${1:-"$ROOT/desktop/build/pixelcast-desktop"}
+VERSION=1.2.0
+APP=Backstop-AOA-Screencast
+NAME="$APP-$VERSION-linux-x64"
+PKG=backstop-aoa-screencast
+BIN=${1:-"$ROOT/desktop/build/backstop-aoa-screencast"}
 OUT=${OUT:-"$ROOT/dist"}
 WORK=$(mktemp -d)
 STAGE="$WORK/$NAME"
@@ -28,11 +35,15 @@ SKIP_LIBS=" libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 librt.so.1 libresolv.
  libutil.so.1 libnsl.so.1 libanl.so.1 libthread_db.so.1 libBrokenLocale.so.1
  ld-linux-x86-64.so.2 "
 
+# GPL-only or non-free codec libraries that must never be shipped.
+FORBIDDEN_LIBS="libx264 libx265 libxvidcore libvidstab libxavs libxavs2 libdca
+ libmpeg2 libfdk-aac libfaac libaacplus libopencore-amr libvo-amrwbenc libaribb24"
+
 say() { printf '%s\n' "$*" >&2; }
 
 if [ ! -x "$BIN" ]; then
   say "error: $BIN not found or not executable."
-  say "Build it first:  bash scripts/build-desktop.sh"
+  say "Build it first:  bash scripts/build-ffmpeg-lgpl.sh && bash scripts/build-desktop.sh"
   exit 1
 fi
 
@@ -56,8 +67,8 @@ fi
 mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/plugins/platforms" "$STAGE/share" "$OUT"
 
 # --- binary ---------------------------------------------------------------
-cp -f "$BIN" "$STAGE/bin/pixelcast-desktop"
-chmod 755 "$STAGE/bin/pixelcast-desktop"
+cp -f "$BIN" "$STAGE/bin/backstop-aoa-screencast.bin"
+chmod 755 "$STAGE/bin/backstop-aoa-screencast.bin"
 
 # --- Qt plugins -----------------------------------------------------------
 for plugin in libqxcb.so libqoffscreen.so; do
@@ -98,7 +109,7 @@ bundle_deps() {
   done <<< "$out"
 }
 
-for elf in "$STAGE/bin/pixelcast-desktop" "$STAGE"/plugins/platforms/*.so \
+for elf in "$STAGE/bin/backstop-aoa-screencast.bin" "$STAGE"/plugins/platforms/*.so \
            "$STAGE"/plugins/xcbglintegrations/*.so; do
   [ -f "$elf" ] && bundle_deps "$elf"
 done
@@ -125,22 +136,47 @@ if [ "$copied" -eq 0 ]; then
   exit 1
 fi
 
+# --- license guard --------------------------------------------------------
+# Refuse to package a GPL-only codec library or a GPL FFmpeg build.
+bad=""
+for lib in "$STAGE"/lib/*.so*; do
+  [ -f "$lib" ] || continue
+  base=$(basename "$lib")
+  for prefix in $FORBIDDEN_LIBS; do
+    case "$base" in
+      "$prefix"*) bad="$bad $base" ;;
+    esac
+  done
+done
+if [ -n "$bad" ]; then
+  say "error: the bundle contains GPL-only or non-free libraries:$bad"
+  say "Build FFmpeg with scripts/build-ffmpeg-lgpl.sh and rebuild the desktop program."
+  exit 1
+fi
+if [ -f "$STAGE/lib/libavcodec.so.60" ]; then
+  if strings "$STAGE/lib/libavcodec.so.60" | grep -q -- "--enable-gpl"; then
+    say "error: libavcodec in the bundle was built with --enable-gpl."
+    say "Build FFmpeg with scripts/build-ffmpeg-lgpl.sh and rebuild the desktop program."
+    exit 1
+  fi
+fi
+
 # Drop the build-machine RUNPATH so the copy cannot look outside the bundle.
 if command -v patchelf >/dev/null 2>&1; then
-  patchelf --set-rpath '$ORIGIN/../lib' "$STAGE/bin/pixelcast-desktop"
+  patchelf --set-rpath '$ORIGIN/../lib' "$STAGE/bin/backstop-aoa-screencast.bin"
 fi
 
 # --- launcher -------------------------------------------------------------
-cat > "$STAGE/bin/pixelcast" <<'LAUNCHER'
+cat > "$STAGE/bin/backstop-aoa-screencast" <<'LAUNCHER'
 #!/bin/sh
-# Start bundled PixelCast Desktop with its private libraries.
+# Start bundled Backstop AOA Screencast with its private libraries.
 SELF=$(readlink -f -- "$0")
 DIR=$(dirname -- "$SELF")
 LD_LIBRARY_PATH="$DIR/../lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export LD_LIBRARY_PATH
-exec "$DIR/pixelcast-desktop" "$@"
+exec "$DIR/backstop-aoa-screencast.bin" "$@"
 LAUNCHER
-chmod 755 "$STAGE/bin/pixelcast"
+chmod 755 "$STAGE/bin/backstop-aoa-screencast"
 
 cat > "$STAGE/bin/qt.conf" <<'QTCONF'
 [Paths]
@@ -148,28 +184,34 @@ Plugins = ../plugins
 QTCONF
 
 # --- data files -----------------------------------------------------------
-cp -f "$ROOT/desktop/udev/99-pixelcast.rules" "$STAGE/share/99-pixelcast.rules"
+cp -f "$ROOT/desktop/udev/99-backstop-aoa-screencast.rules" \
+  "$STAGE/share/99-backstop-aoa-screencast.rules"
 cp -f "$ROOT/scripts/install-offline.sh" "$STAGE/install.sh"
 chmod 755 "$STAGE/install.sh"
 
-cat > "$STAGE/share/pixelcast.desktop" <<'ENTRY'
+mkdir -p "$STAGE/share/licenses"
+cp -f "$ROOT/LICENSE" "$STAGE/share/licenses/LICENSE"
+cp -a "$ROOT/licenses/." "$STAGE/share/licenses/"
+
+cat > "$STAGE/share/backstop-aoa-screencast.desktop" <<'ENTRY'
 [Desktop Entry]
 Type=Application
-Name=PixelCast Desktop
+Name=Backstop AOA Screencast
 Comment=Show the Android screen over a USB cable (AOA 2.0)
-Exec=/usr/local/bin/pixelcast
+Exec=/usr/local/bin/backstop-aoa-screencast
 Terminal=false
 Categories=Utility;AudioVideo;
 ENTRY
 
-if [ -f "$ROOT/dist/PixelCast-debug.apk" ]; then
-  cp -f "$ROOT/dist/PixelCast-debug.apk" "$STAGE/share/PixelCast-debug.apk"
+if [ -f "$ROOT/dist/Backstop-AOA-Screencast-debug.apk" ]; then
+  cp -f "$ROOT/dist/Backstop-AOA-Screencast-debug.apk" \
+    "$STAGE/share/Backstop-AOA-Screencast.apk"
 fi
 
 # --- self-check: every file must resolve from the bundle alone -------
 check_bundle() {
   local bad=0 f out
-  for f in "$STAGE/bin/pixelcast-desktop" "$STAGE"/plugins/platforms/*.so \
+  for f in "$STAGE/bin/backstop-aoa-screencast.bin" "$STAGE"/plugins/platforms/*.so \
            "$STAGE"/plugins/xcbglintegrations/*.so; do
     [ -f "$f" ] || continue
     out=$(LD_LIBRARY_PATH="$STAGE/lib" ldd "$f" 2>/dev/null | grep 'not found' || true)
@@ -184,48 +226,57 @@ check_bundle() {
 }
 check_bundle
 
-printf 'PixelCast Desktop %s\n' "$VERSION" > "$STAGE/VERSION"
+printf 'Backstop AOA Screencast Desktop %s\n' "$VERSION" > "$STAGE/VERSION"
 
 cat > "$STAGE/README-OFFLINE.txt" <<'HELP'
-PixelCast Desktop 1.1.4 - offline package
-=========================================
+Backstop AOA Screencast Desktop 1.2.0 - offline package
+=======================================================
 
 This package runs without internet. It holds the program, its private
-libraries, the Qt X11 plugin, the udev rule and the phone APK.
+libraries, the Qt X11 plugin, the udev rule, the phone APK and the license
+texts.
 
 Target system
   Lubuntu 24.04 (Ubuntu noble) x86_64. The bundled libraries were built
   against glibc 2.39. On an older release, build from source instead.
 
 Install
-  tar xzf PixelCast-1.1.4-linux-x64-offline.tar.gz
-  cd PixelCast-1.1.4-linux-x64
+  tar xzf Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
+  cd Backstop-AOA-Screencast-1.2.0-linux-x64
   sudo sh install.sh
 
   Or, with the .deb:
-  sudo apt install ./pixelcast_1.1.4_amd64.deb
+  sudo apt install ./backstop-aoa-screencast_1.2.0_amd64.deb
 
 Install places
-  /opt/pixelcast            program and libraries
-  /usr/local/bin/pixelcast  launcher (install.sh)
-  /usr/bin/pixelcast        launcher (the .deb, a link to the same file)
-  /usr/share/applications/pixelcast.desktop
-  /etc/udev/rules.d/99-pixelcast.rules
+  /opt/backstop-aoa-screencast            program and libraries
+  /usr/local/bin/backstop-aoa-screencast  launcher (install.sh)
+  /usr/bin/backstop-aoa-screencast        launcher (the .deb, a link to the same file)
+  /usr/share/applications/backstop-aoa-screencast.desktop
+  /etc/udev/rules.d/99-backstop-aoa-screencast.rules
 
 Use
   Unplug and replug the USB cable after the install.
-  pixelcast --probe         list Google USB devices, no window
-  pixelcast                 start the window
+  backstop-aoa-screencast --probe         list Google USB devices, no window
+  backstop-aoa-screencast                 start the window
 
 Phone app
-  share/PixelCast-debug.apk  copy it to the phone and open it there.
-                             No network is needed on the phone either.
+  share/Backstop-AOA-Screencast.apk  copy it to the phone and open it there.
+                                     No network is needed on the phone either.
+  The application ID is org.backstop.aoascreencast. Uninstall the old
+  PixelCast app first: Android cannot upgrade across an application ID.
+
+License
+  The program is GPL-3.0-or-later. See share/licenses/LICENSE.
+  Third-party license texts and notices are in share/licenses/.
+  FFmpeg in this package is LGPL-3.0-or-later, built without GPL parts.
+  No GPL-only codec library (libx264, libx265, ...) is included.
 
 Uninstall
-  sudo rm -rf /opt/pixelcast \
-       /usr/local/bin/pixelcast \
-       /usr/share/applications/pixelcast.desktop \
-       /etc/udev/rules.d/99-pixelcast.rules
+  sudo rm -rf /opt/backstop-aoa-screencast \
+       /usr/local/bin/backstop-aoa-screencast \
+       /usr/share/applications/backstop-aoa-screencast.desktop \
+       /etc/udev/rules.d/99-backstop-aoa-screencast.rules
   sudo udevadm control --reload-rules
 
 No part of this package downloads anything.
@@ -239,25 +290,46 @@ say "wrote $TARBALL"
 # --- .deb -----------------------------------------------------------------
 if command -v dpkg-deb >/dev/null 2>&1; then
   DEBROOT="$WORK/deb"
-  mkdir -p "$DEBROOT/DEBIAN" "$DEBROOT/opt" "$DEBROOT/usr/bin" "$DEBROOT/usr/share/applications"
-  cp -a "$STAGE" "$DEBROOT/opt/pixelcast"
-  ln -sf /opt/pixelcast/bin/pixelcast "$DEBROOT/usr/bin/pixelcast"
+  mkdir -p "$DEBROOT/DEBIAN" "$DEBROOT/opt" "$DEBROOT/usr/bin" \
+           "$DEBROOT/usr/share/applications" \
+           "$DEBROOT/usr/share/doc/$PKG"
+  cp -a "$STAGE" "$DEBROOT/opt/$PKG"
+  ln -sf "/opt/$PKG/bin/backstop-aoa-screencast" "$DEBROOT/usr/bin/backstop-aoa-screencast"
   # The .deb launcher lives in /usr/bin, so the menu entry must not point at
   # /usr/local/bin (install.sh puts it there, a .deb does not).
-  sed 's|^Exec=.*|Exec=/opt/pixelcast/bin/pixelcast|' \
-    "$STAGE/share/pixelcast.desktop" \
-    > "$DEBROOT/usr/share/applications/pixelcast.desktop"
-  sed -i 's|^Exec=.*|Exec=/opt/pixelcast/bin/pixelcast|' \
-    "$DEBROOT/opt/pixelcast/share/pixelcast.desktop"
+  sed 's|^Exec=.*|Exec=/opt/backstop-aoa-screencast/bin/backstop-aoa-screencast|' \
+    "$STAGE/share/backstop-aoa-screencast.desktop" \
+    > "$DEBROOT/usr/share/applications/backstop-aoa-screencast.desktop"
+  sed -i 's|^Exec=.*|Exec=/opt/backstop-aoa-screencast/bin/backstop-aoa-screencast|' \
+    "$DEBROOT/opt/$PKG/share/backstop-aoa-screencast.desktop"
+  cp -a "$STAGE/share/licenses" "$DEBROOT/usr/share/doc/$PKG/licenses"
+  cat > "$DEBROOT/usr/share/doc/$PKG/copyright" <<'COPYRIGHT'
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Backstop AOA Screencast
+Source: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast
+
+Files: *
+Copyright: 2026 Backstop AOA Screencast contributors
+License: GPL-3.0-or-later
+
+Files: opt/backstop-aoa-screencast/lib/*
+Copyright: the respective authors of Qt, FFmpeg, libusb and the other
+ bundled libraries
+License: LGPL-3.0-or-later, LGPL-2.1-or-later, MIT, BSD-2-Clause,
+ BSD-3-Clause, Apache-2.0, MPL-2.0, ICU, Zlib and others
+ The full license texts and notices are in
+ /usr/share/doc/backstop-aoa-screencast/licenses/.
+COPYRIGHT
   cat > "$DEBROOT/DEBIAN/control" <<CONTROL
-Package: pixelcast
+Package: $PKG
 Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: amd64
 Depends: libc6 (>= 2.39)
 Installed-Size: $(du -sk "$DEBROOT/opt" | cut -f1)
-Maintainer: PixelCast <pixelcast@localhost>
+Maintainer: Backstop AOA Screencast <backstop@localhost>
+Homepage: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast
 Description: Android screen mirroring over USB (AOA 2.0)
  Shows the Android screen in a window. Uses the Android Open Accessory
  protocol on a direct USB cable. No ADB, no root, no network.
@@ -265,7 +337,8 @@ CONTROL
   cat > "$DEBROOT/DEBIAN/postinst" <<'POSTINST'
 #!/bin/sh
 set -e
-install -m 644 /opt/pixelcast/share/99-pixelcast.rules /etc/udev/rules.d/99-pixelcast.rules
+install -m 644 /opt/backstop-aoa-screencast/share/99-backstop-aoa-screencast.rules \
+  /etc/udev/rules.d/99-backstop-aoa-screencast.rules
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules || true
   udevadm trigger --subsystem-match=usb --action=change || true
@@ -275,15 +348,15 @@ POSTINST
   cat > "$DEBROOT/DEBIAN/prerm" <<'PRERM'
 #!/bin/sh
 set -e
-rm -f /etc/udev/rules.d/99-pixelcast.rules
+rm -f /etc/udev/rules.d/99-backstop-aoa-screencast.rules
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules || true
 fi
 exit 0
 PRERM
   chmod 755 "$DEBROOT/DEBIAN/postinst" "$DEBROOT/DEBIAN/prerm"
-  dpkg-deb --build --root-owner-group "$DEBROOT" "$OUT/pixelcast_${VERSION}_amd64.deb" >&2
-  say "wrote $OUT/pixelcast_${VERSION}_amd64.deb"
+  dpkg-deb --build --root-owner-group "$DEBROOT" "$OUT/${PKG}_${VERSION}_amd64.deb" >&2
+  say "wrote $OUT/${PKG}_${VERSION}_amd64.deb"
 else
   say "dpkg-deb not found; skipped the .deb"
 fi

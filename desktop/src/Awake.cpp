@@ -10,8 +10,8 @@ namespace {
 
 constexpr int kPokeIntervalMs = 25000;
 
-QString appName() { return QStringLiteral("PixelCast"); }
-QString appReason() { return QStringLiteral("PixelCast shows the phone screen over USB"); }
+QString appName() { return QStringLiteral("Backstop AOA Screencast"); }
+QString appReason() { return QStringLiteral("Backstop AOA Screencast shows the phone screen over USB"); }
 
 }  // namespace
 

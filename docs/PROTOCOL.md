@@ -1,4 +1,4 @@
-# PixelCast USB protocol, version 1
+# Backstop AOA Screencast USB protocol, version 1
 
 The protocol runs on top of the two bulk endpoints of the AOA 2.0 accessory interface:
 the host writes to the OUT endpoint (phone → app) and reads from the IN endpoint
@@ -50,7 +50,13 @@ selected bitrate divided by the keyframe interval, so an encoded frame stays wel
 | 8 | 32 | client name, UTF-8, NUL padded |
 
 The desktop repeats `HELLO` every 500 ms until `HELLO_ACK` arrives. This covers the time
-the user needs to open PixelCast on the phone.
+the user needs to open Backstop AOA Screencast on the phone. The current client name is
+`Backstop Desktop`.
+
+AOA string descriptors sent by the desktop (`SEND_STRING`): manufacturer `Backstop`,
+model `Backstop AOA Screencast`, description `Backstop AOA Screencast`, version `2.0`,
+URI `https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast`, serial
+`backstop-01`.
 
 ### 2 `HELLO_ACK` (108 bytes)
 
@@ -181,10 +187,10 @@ There is no credit window. Low latency comes from dropping instead of buffering:
 There is no authentication layer. The USB accessory attachment is the only authorization:
 
 - The desktop may only perform the AOA switch on Google vendor ids (`0x18D1`) unless the
-  `PIXELCAST_VENDOR_IDS` environment variable lists more, so it never switches unrelated
+  `BACKSTOP_VENDOR_IDS` environment variable lists more, so it never switches unrelated
   peripherals.
 - The phone only opens the accessory that Android hands to the app through the accessory
-  filter (`manufacturer = PixelCast`, `model = PixelCast Mirror`, `version = 2.0`) after the
+  filter (`manufacturer = Backstop`, `model = Backstop AOA Screencast`, `version = 2.0`) after the
   user allowed it in the Android dialog.
 - Nothing is derived from a secret. Anyone with physical access to the cable has the same
   access as the user, which is the stated requirement.

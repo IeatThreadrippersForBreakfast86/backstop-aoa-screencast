@@ -1,6 +1,6 @@
 #pragma once
 
-// PixelCast wire protocol, version 1.
+// Backstop AOA Screencast wire protocol, version 1.
 // The same layout is implemented by the Android app in Protocol.kt.
 // All integers are little endian. See docs/PROTOCOL.md.
 

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PixelCastAndroid"
+rootProject.name = "BackstopAoaScreencast"
 include(":app")

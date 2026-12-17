@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixelCast — download</title>
+<title>Backstop AOA Screencast — download</title>
 <style>
   :root {
     color-scheme: dark;
@@ -69,7 +69,7 @@
 <div class="wrap">
   <header>
     <span class="tag">AOA 2.0 over USB</span>
-    <h1>PixelCast <span>downloads</span></h1>
+    <h1>Backstop AOA Screencast <span>downloads</span></h1>
     <p class="lede">
       Show an Android screen in a window on a Lubuntu laptop over one USB cable.
       No ADB, no root, no Wi-Fi, no internet at run time. The phone app and the
@@ -82,76 +82,81 @@
   <div class="card">
     <div>
       <h3>Offline package (archive)</h3>
-      <p>The program, every library it needs, the Qt X11 plugin, the udev rule and the phone APK. Runs with no internet.</p>
-      <div class="meta">PixelCast-1.1.4-linux-x64-offline.tar.gz · 67 MB · x86_64</div>
+      <p>The program, every library it needs, the Qt X11 plugin, the udev rule, the license texts and the phone APK. Runs with no internet.</p>
+      <div class="meta">Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz · 31 MB · x86_64</div>
     </div>
-    <a class="btn" href="/download/PixelCast-1.1.4-linux-x64-offline.tar.gz">Download</a>
+    <a class="btn" href="/download/Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz">Download</a>
   </div>
 
   <div class="card">
     <div>
       <h3>Offline package (Debian)</h3>
       <p>Same files as the archive, as a package for <code>apt</code> or <code>dpkg</code>.</p>
-      <div class="meta">pixelcast_1.1.4_amd64.deb · 55 MB · amd64</div>
+      <div class="meta">backstop-aoa-screencast_1.2.0_amd64.deb · 24 MB · amd64</div>
     </div>
-    <a class="btn" href="/download/pixelcast_1.1.4_amd64.deb">Download</a>
+    <a class="btn" href="/download/backstop-aoa-screencast_1.2.0_amd64.deb">Download</a>
   </div>
 
-  <h2>New in 1.1.4</h2>
+  <h2>New in 1.2.0</h2>
 
   <p class="note">
-    Both the phone app and the laptop program are now 1.1.4, so the version in the phone UI
-    and in the window title match. Install both new downloads.<br><br>
-    <b>Rotation is more stable.</b> On the phone, when the live encoder reports an error
-    during or just after a turn, the app builds a fresh encoder, moves the same screen
-    capture onto it and sends the desktop a new <code>CONFIG</code>. An old encoder or a
-    failed replacement can no longer end the screen capture; only repeated encoder failures
-    end it, and the phone UI shows the reason. The laptop program now keeps the session when
-    it cannot open the decoder for the new shape: it waits for the next keyframe, which
-    carries the setup data again, and asks the phone for one.<br><br>
-    <b>The laptop stays awake</b> while the PixelCast window is open, as in 1.1.3 Hotfix:
-    it asks the desktop screensaver to wait (the <code>org.freedesktop.ScreenSaver</code>
-    interface on the session bus, which Lubuntu's xscreensaver answers through
-    <code>xscreensaver-systemd</code>), takes an idle lock with <code>systemd-inhibit</code>, and
-    calls <code>xscreensaver-command --deactivate</code> every 25 seconds. When the window
-    closes, all locks are released and the normal screen settings apply again. The protocol
-    did not change. If the 1.1.3 laptop package is installed with the <code>.deb</code>, apt
-    upgrades it to 1.1.4; the archive's <code>install.sh</code> also works.
+    Both the phone app and the laptop program are now <b>1.2.0</b>, so the version in the phone UI
+    and in the window title match.<br><br>
+    <b>New name and application ID.</b> PixelCast is now <b>Backstop AOA Screencast</b>. The Android
+    application ID changed from <code>com.pixelcast.android</code> to
+    <code>org.backstop.aoascreencast</code>. Android cannot upgrade across an application ID, so
+    <b>uninstall the old PixelCast app on the phone first</b>, then install this APK. The laptop
+    package installs to <code>/opt/backstop-aoa-screencast</code> with the command
+    <code>backstop-aoa-screencast</code>; remove the old <code>/opt/pixelcast</code> install
+    before installing 1.2.0.<br><br>
+    <b>Only redistributable libraries.</b> The GPL codec libraries (libx264, libx265 and other
+    GPL-only codecs) are gone. FFmpeg 6.1.2 is built from source without GPL parts, with only
+    the H.264 decoder and swscale enabled (LGPL-3.0-or-later). The package includes the license
+    texts and notices for Qt (LGPL-3.0 with the relink/replace notice), FFmpeg, libusb and every
+    other shipped library. The project is now open source under GPL-3.0-or-later.<br><br>
+    <b>F-Droid ready.</b> The Android app uses only Android platform APIs (no AndroidX, no
+    Google Play services, no blobs, no network permission). Source, build scripts and F-Droid
+    metadata are in the public repository:
+    <a href="https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast">github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast</a>.
+    The app is not yet listed in the official F-Droid repository.
   </p>
 
   <h2>Phone — Android app</h2>
 
   <div class="card">
     <div>
-      <h3>PixelCast for Android</h3>
-      <p>Tap the file on the phone to install it. Allow installs from the file manager when Android asks.</p>
-      <div class="meta">PixelCast-1.1.4.apk · 846 KB · API 26+ · version 1.1.4 (5)</div>
+      <h3>Backstop AOA Screencast for Android</h3>
+      <p>Tap the file on the phone to install it. Uninstall the old PixelCast app first. Allow installs from the file manager when Android asks.</p>
+      <div class="meta">Backstop-AOA-Screencast-1.2.0.apk · 846 KB · API 26+ · version 1.2.0 (6) · ID org.backstop.aoascreencast</div>
     </div>
-    <a class="btn" href="/PixelCast-1.1.4.apk" download>Download</a>
+    <a class="btn" href="/download/Backstop-AOA-Screencast-1.2.0.apk" download>Download</a>
   </div>
 
   <h2>Install the laptop side</h2>
-  <pre>tar xzf PixelCast-1.1.4-linux-x64-offline.tar.gz
-cd PixelCast-1.1.4-linux-x64
+  <pre>tar xzf Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
+cd Backstop-AOA-Screencast-1.2.0-linux-x64
 sudo sh install.sh
 
 # or the Debian package
-sudo apt install ./pixelcast_1.1.4_amd64.deb</pre>
+sudo apt install ./backstop-aoa-screencast_1.2.0_amd64.deb</pre>
   <p class="note">
     Needs Lubuntu 24.04 x86_64 (glibc 2.39). Unplug and replug the USB cable after the
-    install, then run <code>pixelcast --probe</code> and <code>pixelcast</code>.
-    Nothing downloads at install time or at run time.
+    install, then run <code>backstop-aoa-screencast --probe</code> and
+    <code>backstop-aoa-screencast</code>. Nothing downloads at install time or at run time.
+    The package contains no GPL-only codec library.
   </p>
 
   <h2>Checksums</h2>
-  <pre class="sums">b1aa8245ffd8f56995091d24fa3648dd24e27a3ac978e668d018d804b00b2852  PixelCast-1.1.4-linux-x64-offline.tar.gz
-7b107ee14d0b21c87cbb9ebe4215e59132b7ea27ec9d156a63a09bdda59132e6  pixelcast_1.1.4_amd64.deb
-5ae78f3e79cec35dcf789b3452069d3e329e392e05eca4a08bff8462e38ff7a8  PixelCast-1.1.4.apk</pre>
+  <pre class="sums">0de799572814f197a784a45369bf4dfbcee5e3c2fcff59e194be5ba97be8042a  Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
+b7beb4e84356e6c2d7f77d5b5d5ed068fddf0354bb18617fb8629740d3fa70d5  backstop-aoa-screencast_1.2.0_amd64.deb
+0d6ca4865efef06a17a88c5cf09b56920215bae2f1d4237d963a200a450ffaf9  Backstop-AOA-Screencast-1.2.0.apk</pre>
   <p class="meta">SHA-256. Check with <code>sha256sum &lt;file&gt;</code>.</p>
 
   <footer>
-    PixelCast 1.1.4 · MIT licence · the protocol is documented in the repository
-    (<code>docs/PROTOCOL.md</code>).
+    Backstop AOA Screencast 1.2.0 · GPL-3.0-or-later · third-party licenses in
+    <code>licenses/</code> · source:
+    <a href="https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast">GitHub</a> ·
+    protocol in <code>docs/PROTOCOL.md</code>.
   </footer>
 </div>
 </body>

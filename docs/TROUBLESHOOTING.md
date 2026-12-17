@@ -3,7 +3,7 @@
 Start with the probe. It needs no display and no phone app:
 
 ```bash
-desktop/build/pixelcast-desktop --probe
+desktop/build/backstop-aoa-screencast --probe
 ```
 
 It lists every Google USB device with its speed, then tries to open an accessory interface.
@@ -16,19 +16,19 @@ It lists every Google USB device with its speed, then tries to open an accessory
    - Try another cable. Many USB-C cables have power wires only.
    - Try another port. Prefer a port on the laptop, not a hub.
    - `lsusb | grep 18d1` must show a line. If it does not, the kernel does not see the
-     phone and nothing in PixelCast can help.
+     phone and nothing in Backstop AOA Screencast can help.
 3. `--probe` shows `18d1:4ee7` (normal mode) but the switch keeps failing:
    - Set the phone's USB preference to **File transfer / Android Auto**. In “No data
      transfer” or “Charging only” the phone rejects the AOA vendor requests.
    - `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` means permissions: install
-     `desktop/udev/99-pixelcast.rules`, reload udev, unplug and replug. Confirm your user is
+     `desktop/udev/99-backstop-aoa-screencast.rules`, reload udev, unplug and replug. Confirm your user is
      at the active seat (`loginctl show-session $(loginctl | awk '/'"$USER"'/{print $1; exit}') -p Active`).
    - `GET_PROTOCOL failed` with `LIBUSB_ERROR_PIPE` means the phone refused AOA. Change the
      USB preference as above and replug.
 
 ## “Accessory: 18d1:2d00 … [AOA accessory]” but no video
 
-- Open PixelCast on the phone. Android only gives the accessory file descriptor to an app,
+- Open Backstop AOA Screencast on the phone. Android only gives the accessory file descriptor to an app,
   and until that app opens it the IN endpoint returns no data. The desktop repeats `HELLO`
   every 500 ms, so the session starts as soon as the app opens.
 - In a secondary profile, check that the APK is installed **in that profile**. Apps in the
@@ -39,16 +39,16 @@ It lists every Google USB device with its speed, then tries to open an accessory
 
 ## Phone shows “Permission needed”
 
-This is Android's USB accessory dialog. Choose PixelCast. This dialog exists because the
+This is Android's USB accessory dialog. Choose Backstop AOA Screencast. This dialog exists because the
 accessory interface is a privileged device; no app can bypass it without developer options.
-It is not a PixelCast pairing step, and there is no code to type.
+It is not a Backstop AOA Screencast pairing step, and there is no code to type.
 
 If the dialog does not appear, open the notification shade or replug the cable. If the user
 previously pressed “Deny”, replug the cable; Android asks again for the new attachment.
 
 ## Phone shows a red error after Start Casting
 
-PixelCast shows the exact system message. Common causes:
+Backstop AOA Screencast shows the exact system message. Common causes:
 
 | Message | Cause | Action |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ The app never shows a fake “casting” state. If capture fails, the session en
 
 ## 90 fps is rejected
 
-Many H.264 encoders on Android accept at most 60 fps for 1080p-class surfaces. PixelCast
+Many H.264 encoders on Android accept at most 60 fps for 1080p-class surfaces. Backstop AOA Screencast
 reports the encoder error instead of silently changing the setting. Use 60 fps.
 
 ## Rotating the phone
@@ -72,7 +72,7 @@ decoder and sizes its window to the new shape inside the laptop screen. Android'
 capture permission is not asked again.
 
 - Nothing happens, or the picture keeps the old shape: the phone has **auto-rotate** off,
-  or the app that shows the video stays in portrait. PixelCast follows the phone, it does
+  or the app that shows the video stays in portrait. Backstop AOA Screencast follows the phone, it does
   not force an orientation. Check the `Capture` line in the phone UI for the coded size,
   for example `1920×864` in landscape.
 - A short freeze of about half a second at the turn is expected: the encoder is rebuilt.
@@ -95,7 +95,7 @@ area of the screen (without the taskbar), and the mirrored picture gets as much 
 as its shape allows. It repeats this after every rotation, because a landscape phone needs a
 wide window. The window frame is centred on the screen each time it sizes itself, and a check
 right after the window manager has placed the window pulls it back inside if an edge left the
-screen. The window title shows the laptop version, `PixelCast 1.1.4`. Press F11
+screen. The window title shows the laptop version, `Backstop AOA Screencast 1.2.0`. Press F11
 for fullscreen, which ignores the phone shape, or drag the window edge; the picture always
 keeps its aspect ratio.
 
@@ -106,11 +106,11 @@ controls.
 
 ## The laptop screen goes dark while I watch
 
-PixelCast asks Lubuntu to keep the screen on while its window is open. It sends an inhibit
+Backstop AOA Screencast asks Lubuntu to keep the screen on while its window is open. It sends an inhibit
 request to the desktop screensaver on the session bus (`org.freedesktop.ScreenSaver`), takes
 an idle lock through `systemd-inhibit`, and calls `xscreensaver-command --deactivate` every
 25 seconds. Lubuntu's xscreensaver answers the inhibit request through
-`xscreensaver-systemd`. When the window closes, PixelCast releases the locks and the normal
+`xscreensaver-systemd`. When the window closes, Backstop AOA Screencast releases the locks and the normal
 screen settings apply again.
 
 If the screen still goes dark, the screensaver in use may not listen to these requests.
@@ -121,7 +121,7 @@ service is listed as `org.freedesktop.ScreenSaver`.
 ## The phone still behaves like the old version
 
 The phone UI shows the app version under the title, for example
-`USB screen mirroring · AOA 2.0 · v1.1.4`, and the desktop header shows `app 1.1.4`. If the
+`USB screen mirroring · AOA 2.0 · v1.2.0`, and the desktop header shows `app 1.2.0`. If the
 numbers differ, copy the new APK to the phone again and install it over the old one. The
 Android package installer keeps the old version when the file was cached by the browser;
 the download page uses a file name with the version in it for that reason.
@@ -157,24 +157,24 @@ resumes scanning.
 
 ## The menu entry does nothing (start it from a terminal instead)
 
-The first 1.0.0 `.deb` had a menu entry that called `/usr/local/bin/pixelcast`, but a
+The first 1.0.0 `.deb` had a menu entry that called `/usr/local/bin/backstop-aoa-screencast`, but a
 `.deb` puts the launcher in `/usr/bin`. A click on the menu icon then did nothing. The
 rebuilt package fixes this. If the old one is already installed, fix it in place:
 
 ```bash
-sudo sed -i 's|^Exec=.*|Exec=/opt/pixelcast/bin/pixelcast|' \
-  /usr/share/applications/pixelcast.desktop
+sudo sed -i 's|^Exec=.*|Exec=/opt/backstop-aoa-screencast/bin/backstop-aoa-screencast|' \
+  /usr/share/applications/backstop-aoa-screencast.desktop
 ```
 
 A terminal always shows the real error, so use it for any start problem:
 
 ```bash
-pixelcast --version   # the launcher and its bundled libraries work
-pixelcast --probe     # no window: lists USB devices and tries the accessory interface
-pixelcast             # the window
+backstop-aoa-screencast --version   # the launcher and its bundled libraries work
+backstop-aoa-screencast --probe     # no window: lists USB devices and tries the accessory interface
+backstop-aoa-screencast             # the window
 ```
 
-If `pixelcast` prints nothing and no window appears, the shell or the menu has no
+If `backstop-aoa-screencast` prints nothing and no window appears, the shell or the menu has no
 graphical session: check that `echo $DISPLAY` is not empty.
 
 ## The offline copy stops at once
@@ -182,26 +182,46 @@ graphical session: check that `echo $DISPLAY` is not empty.
 | Message | Cause | Action |
 | --- | --- | --- |
 | `version 'GLIBC_2.39' not found` | The laptop is older than Lubuntu 24.04 | Build from source with `scripts/build-desktop.sh` |
-| `Could not load the Qt platform plugin "xcb"` | `/opt/pixelcast/plugins` is missing or was moved | Install again with `sudo sh install.sh` |
+| `Could not load the Qt platform plugin "xcb"` | `/opt/backstop-aoa-screencast/plugins` is missing or was moved | Install again with `sudo sh install.sh` |
 | `cannot open shared object file` | The archive was partly extracted | Extract the full archive again |
-| `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` | The udev rule is not active | Check `/etc/udev/rules.d/99-pixelcast.rules`, reload udev, replug the cable |
+| `Accessory: not openable (…LIBUSB_ERROR_ACCESS)` | The udev rule is not active | Check `/etc/udev/rules.d/99-backstop-aoa-screencast.rules`, reload udev, replug the cable |
 
-Do not copy `bin/pixelcast-desktop` out of `/opt/pixelcast`: it needs its neighbouring
-`lib` and `plugins` directories. Start `pixelcast` instead.
+Do not copy `bin/backstop-aoa-screencast` out of `/opt/backstop-aoa-screencast`: it needs its neighbouring
+`lib` and `plugins` directories. Start `backstop-aoa-screencast` instead.
+
+## Removing the old PixelCast install
+
+PixelCast 1.1.4 and older used the application ID `com.pixelcast.android` and the
+laptop path `/opt/pixelcast`. Backstop AOA Screencast 1.2.0 uses
+`org.backstop.aoascreencast` and `/opt/backstop-aoa-screencast`.
+
+Phone: uninstall PixelCast in Android's app settings first. Android does not upgrade
+across an application ID, so the new APK fails to install over the old app.
+
+Laptop (if the old offline package or `.deb` was installed):
+
+```bash
+sudo rm -rf /opt/pixelcast
+sudo rm -f /usr/local/bin/pixelcast /usr/bin/pixelcast /etc/udev/rules.d/99-pixelcast.rules
+sudo rm -f /usr/share/applications/pixelcast.desktop
+sudo udevadm control --reload-rules
+```
+
+Then install Backstop AOA Screencast 1.2.0 normally.
 
 ## Reconnection
 
 - Cable out: the phone stops capture and releases the projection. The desktop closes the
   device and keeps scanning.
 - Cable in: the desktop switches the phone back to accessory mode. Android shows the USB
-  accessory prompt again; press Start Casting to resume video. PixelCast does not persist
+  accessory prompt again; press Start Casting to resume video. Backstop AOA Screencast does not persist
   the projection token, because Android does not allow that.
 
 ## Mobile data
 
 AOA is a USB mode change. It does not touch the modem, does not enable USB tethering and
 opens no sockets, so cellular data stays connected. If data stops while casting, check the
-phone's mobile network independently; PixelCast has no network permission at all (its
+phone's mobile network independently; Backstop AOA Screencast has no network permission at all (its
 manifest declares none).
 
 ## Nothing on the desktop log
@@ -209,7 +229,7 @@ manifest declares none).
 Run from a terminal to see the `qWarning` lines:
 
 ```bash
-QT_LOGGING_RULES="*=true" desktop/build/pixelcast-desktop
+QT_LOGGING_RULES="*=true" desktop/build/backstop-aoa-screencast
 ```
 
 USB errors are printed as `USB read error: LIBUSB_ERROR_…` with the libusb name.

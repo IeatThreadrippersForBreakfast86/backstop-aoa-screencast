@@ -1,0 +1,14 @@
+GCC runtime libraries shipped with Backstop AOA Screencast Desktop
+=================================================================
+
+Files: libgcc_s.so.1, libstdc++.so.6, libgomp.so.1
+
+License: GNU General Public License, version 3 or later, WITH the GCC Runtime
+Library Exception (see the "GCC Runtime Library Exception" in the runtime
+library headers and the copyright file packages/libgcc-s1.txt).
+
+The runtime exception gives permission to distribute these libraries with
+programs built by GCC, including programs under a different license. The
+Backstop AOA Screencast Desktop program uses them in that way.
+
+Full license text: GPL-3.0.txt.

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(pixelcast_desktop VERSION 1.1.4 LANGUAGES CXX)
+project(backstop_aoa_screencast VERSION 1.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +15,7 @@ pkg_check_modules(AVCODEC REQUIRED IMPORTED_TARGET libavcodec)
 pkg_check_modules(AVUTIL REQUIRED IMPORTED_TARGET libavutil)
 pkg_check_modules(SWSCALE REQUIRED IMPORTED_TARGET libswscale)
 
-add_executable(pixelcast-desktop
+add_executable(backstop-aoa-screencast
     src/main.cpp
     src/MainWindow.cpp
     src/VideoWidget.cpp
@@ -32,8 +32,8 @@ add_executable(pixelcast-desktop
     src/Protocol.h
 )
 
-target_include_directories(pixelcast-desktop PRIVATE src)
-target_link_libraries(pixelcast-desktop PRIVATE
+target_include_directories(backstop-aoa-screencast PRIVATE src)
+target_link_libraries(backstop-aoa-screencast PRIVATE
     Qt6::Widgets
     Qt6::DBus
     PkgConfig::LIBUSB
@@ -41,7 +41,7 @@ target_link_libraries(pixelcast-desktop PRIVATE
     PkgConfig::AVUTIL
     PkgConfig::SWSCALE
 )
-target_compile_options(pixelcast-desktop PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_compile_options(backstop-aoa-screencast PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
-install(TARGETS pixelcast-desktop RUNTIME DESTINATION bin)
-install(FILES udev/99-pixelcast.rules DESTINATION share/pixelcast)
+install(TARGETS backstop-aoa-screencast RUNTIME DESTINATION bin)
+install(FILES udev/99-backstop-aoa-screencast.rules DESTINATION share/backstop-aoa-screencast)

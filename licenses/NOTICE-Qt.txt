@@ -1,0 +1,43 @@
+Qt 6 libraries shipped with Backstop AOA Screencast Desktop
+===========================================================
+
+Files:
+  libQt6Core.so.6, libQt6DBus.so.6, libQt6Gui.so.6, libQt6Widgets.so.6,
+  libQt6XcbQpa.so.6
+  plugins/platforms/libqxcb.so, plugins/platforms/libqoffscreen.so
+  plugins/xcbglintegrations/libqxcb-egl-integration.so
+  plugins/xcbglintegrations/libqxcb-glx-integration.so
+
+Version: Qt 6.4 (Ubuntu 24.04 packages libqt6core6t64, libqt6dbus6t64,
+libqt6gui6t64, libqt6widgets6t64).
+
+License: GNU Lesser General Public License, version 3 (LGPL-3.0), or the
+GNU General Public License, version 2 or later, or a commercial license.
+The Backstop AOA Screencast project uses and redistributes Qt under the
+LGPL-3.0 terms. The full license text is in LGPL-3.0.txt and GPL-3.0.txt.
+The Debian copyright file with the notices of Qt and its bundled third-party
+code is in packages/libqt6core6t64.txt (and the other libqt6* files).
+
+Source code: https://download.qt.io/archive/qt/ (Qt 6.4.x) and
+https://code.qt.io/cgit/qt/ . The exact source packages used are the Ubuntu
+noble source packages of qt6-base.
+
+Relink and replace notice
+-------------------------
+The Qt libraries and plugins are separate, dynamically loaded files in
+/opt/backstop-aoa-screencast/lib and /opt/backstop-aoa-screencast/plugins.
+The program loads them through LD_LIBRARY_PATH, which the launcher
+/opt/backstop-aoa-screencast/bin/backstop-aoa-screencast sets.
+
+You may modify the Qt libraries and replace them with a compatible version
+of Qt 6 built under the LGPL-3.0 terms. The rest of the program does not need
+to be changed: put the replacement libraries in the same directory with the
+same soname (for example libQt6Core.so.6) and start the program in the
+normal way. You may also relink the program against a modified Qt: the full
+source code of Backstop AOA Screencast and its build scripts are in the public
+repository (https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast),
+and the desktop program can be rebuilt with scripts/build-ffmpeg-lgpl.sh and
+scripts/build-desktop.sh.
+
+The program uses only the public Qt API and does not restrict the
+modification or replacement of the Qt libraries.

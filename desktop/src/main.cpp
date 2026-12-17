@@ -25,7 +25,7 @@ int runProbe() {
         std::printf("USB init failed: %s\n", error.c_str());
         return 2;
     }
-    std::printf("PixelCast USB probe\n");
+    std::printf("Backstop AOA Screencast USB probe\n");
     std::printf("%s", usb.describeDevices().c_str());
     std::string info;
     if (usb.openAccessory(error, info) == 0) {
@@ -42,7 +42,7 @@ int runProbe() {
 int main(int argc, char** argv) {
     // The diagnostics must work without a display and without starting Qt.
     if (hasFlag(argc, argv, "--version")) {
-        std::printf("PixelCast Desktop 1.1.4\n");
+        std::printf("Backstop AOA Screencast 1.2.0\n");
         return 0;
     }
     if (hasFlag(argc, argv, "--probe")) {
@@ -50,8 +50,8 @@ int main(int argc, char** argv) {
     }
 
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("PixelCast"));
-    QApplication::setApplicationVersion(QStringLiteral("1.1.4"));
+    QApplication::setApplicationName(QStringLiteral("Backstop AOA Screencast"));
+    QApplication::setApplicationVersion(QStringLiteral("1.2.0"));
 
     qRegisterMetaType<pc::FrameRef>("pc::FrameRef");
     qRegisterMetaType<pc::SessionStats>("pc::SessionStats");

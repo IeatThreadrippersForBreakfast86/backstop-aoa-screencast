@@ -59,7 +59,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 MainWindow::~MainWindow() = default;
 
 void MainWindow::buildUi() {
-    setWindowTitle(QStringLiteral("PixelCast %1")
+    setWindowTitle(QStringLiteral("Backstop AOA Screencast %1")
                        .arg(QCoreApplication::applicationVersion().isEmpty()
                                 ? QStringLiteral("")
                                 : QCoreApplication::applicationVersion())
@@ -99,7 +99,7 @@ void MainWindow::buildUi() {
     auto* topLayout = new QHBoxLayout(topBar_);
     topLayout->setContentsMargins(12, 6, 12, 6);
     topLayout->setSpacing(8);
-    auto* title = new QLabel(QStringLiteral("PixelCast"), topBar_);
+    auto* title = new QLabel(QStringLiteral("Backstop"), topBar_);
     title->setObjectName(QStringLiteral("title"));
     topLayout->addWidget(title);
 

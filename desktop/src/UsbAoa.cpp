@@ -21,12 +21,12 @@ constexpr uint16_t kGoogleVendorId = 0x18D1;
 constexpr uint16_t kAccessoryPidBase = 0x2D00;
 constexpr uint16_t kAccessoryPidLast = 0x2D05;
 
-const char* kManufacturer = "PixelCast";
-const char* kModel = "PixelCast Mirror";
-const char* kDescription = "PixelCast USB screen mirroring";
+const char* kManufacturer = "Backstop";
+const char* kModel = "Backstop AOA Screencast";
+const char* kDescription = "Backstop AOA Screencast USB screen mirroring";
 const char* kVersion = "2.0";
-const char* kUri = "https://github.com/pixelcast/pixelcast";
-const char* kSerial = "pixelcast-01";
+const char* kUri = "https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast";
+const char* kSerial = "backstop-01";
 
 bool isAccessoryPid(uint16_t pid) {
     return pid >= kAccessoryPidBase && pid <= kAccessoryPidLast;
@@ -34,7 +34,7 @@ bool isAccessoryPid(uint16_t pid) {
 
 std::vector<uint16_t> allowedVendors() {
     std::vector<uint16_t> vendors{kGoogleVendorId};
-    const char* env = std::getenv("PIXELCAST_VENDOR_IDS");
+    const char* env = std::getenv("BACKSTOP_VENDOR_IDS");
     if (env != nullptr) {
         std::string value(env);
         std::stringstream stream(value);
