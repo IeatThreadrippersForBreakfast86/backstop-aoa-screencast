@@ -47,6 +47,12 @@ jobs:
           ./desktop/build/backstop-aoa-screencast.exe --version
           ./desktop/build/backstop-aoa-screencast.exe --probe
 
+      - name: Fetch phone APK for the bundle
+        run: |
+          mkdir -p dist
+          curl -fsSL --max-time 120 -o dist/Backstop-AOA-Screencast-debug.apk "https://pixelcast-downloads-h7h0jt.freebuff.site/download/Backstop-AOA-Screencast-1.2.0.apk"
+          ls -l dist/Backstop-AOA-Screencast-debug.apk
+
       - name: Make Windows bundle
         run: bash scripts/make-windows-bundle.sh
 
