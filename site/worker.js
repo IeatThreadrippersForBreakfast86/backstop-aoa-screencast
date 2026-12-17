@@ -18,22 +18,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // TEMP upload route for repo snapshot sync. Removed after the sync.
-    if (url.pathname === "/__up-7c31a9e4") {
-      const name = url.searchParams.get("name") || "";
-      if (name === "repo-os-snapshot.tar.gz") {
-        if (request.method === "POST") {
-          await env.FILES.put(name, request.body);
-          return new Response("ok\n");
-        }
-        if (request.method === "DELETE") {
-          await env.FILES.delete(name);
-          return new Response("deleted\n");
-        }
-      }
-      return new Response("bad request", { status: 400 });
-    }
-
     // --- downloads --------------------------------------------------------
     if (url.pathname.startsWith("/download/")) {
       const name = decodeURIComponent(url.pathname.slice("/download/".length));
