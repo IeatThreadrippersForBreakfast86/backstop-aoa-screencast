@@ -85,7 +85,7 @@ Verified in this repository:
   `systemd-inhibit` and `xscreensaver` wake fallbacks remain.
 - The desktop application starts (Qt offscreen platform), initialises libusb, reports no
   device and exits cleanly with `--probe`/`--version`.
-- The Windows build (MSYS2 MINGW64, Qt 6, libusb) is built and checked by
+- The Windows build (MSYS2 UCRT64, Qt 6, libusb) is built and checked by
   `.github/workflows/windows-build.yml` with `--version`, `--probe` and the
   portable zip script.
 - The Android application assembles into a debug APK with Gradle 8.9, AGP 8.7.3,
@@ -119,7 +119,7 @@ ANDROID_HOME=$HOME/Android/Sdk bash scripts/build-android.sh
 desktop/build/backstop-aoa-screencast
 ```
 
-Windows 10/11 (run in the **MSYS2 MINGW64** shell, then follow the Zadig driver
+Windows 10/11 (run in the **MSYS2 UCRT64** shell, then follow the Zadig driver
 steps in [docs/INSTALL.md](docs/INSTALL.md) section 3):
 
 ```bash
@@ -278,7 +278,7 @@ scripts/                 Dependency, build, FFmpeg and offline package helpers
   build-desktop.sh             Linux and Windows (MSYS2) build
   build-ffmpeg-lgpl.sh         LGPL FFmpeg build (Linux and MSYS2)
   install-deps-desktop.sh      Debian/Ubuntu/Mint build packages + udev rule
-  install-deps-desktop-msys2.sh Windows (MSYS2 MINGW64) build packages
+  install-deps-desktop-msys2.sh Windows (MSYS2 UCRT64) build packages
   make-offline-bundle.sh       Linux offline archive and .deb
   make-windows-bundle.sh       Windows portable zip
   build-android.sh             debug APK

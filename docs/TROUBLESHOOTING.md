@@ -6,7 +6,7 @@ Start with the probe. It needs no display and no phone app:
 # Linux
 desktop/build/backstop-aoa-screencast --probe
 
-# Windows, in the MSYS2 MINGW64 shell after building
+# Windows, in the MSYS2 UCRT64 shell after building
 export PATH="$PWD/.ffmpeg/bin:$PATH"
 ./desktop/build/backstop-aoa-screencast.exe --probe
 ```

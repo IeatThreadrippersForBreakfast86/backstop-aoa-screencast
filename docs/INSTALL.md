@@ -108,11 +108,11 @@ MSYS2 with MinGW-w64 and Qt 6.
 
 ### Build
 
-1. Install MSYS2 from https://www.msys2.org and open **MSYS2 MINGW64**.
+1. Install MSYS2 from https://www.msys2.org and open **MSYS2 UCRT64**.
    (If MSYS2 is already installed, run `pacman -Syu` once and reopen the shell.)
 2. Get this repository (download the ZIP from GitHub and extract it, or clone
    it with Git).
-3. In the MINGW64 shell, go to the repository folder and run:
+3. In the UCRT64 shell, go to the repository folder and run:
 
 ```bash
 bash scripts/install-deps-desktop-msys2.sh
@@ -121,11 +121,11 @@ bash scripts/build-desktop.sh
 ```
 
 The first script installs `make`, `curl`, `tar`, `zip`,
-`mingw-w64-x86_64-gcc`, `cmake`, `pkgconf`, `qt6-base` and `libusb`.
+`mingw-w64-ucrt-x86_64-gcc`, `cmake`, `pkgconf`, `qt6-base` and `libusb`.
 FFmpeg is built from source as LGPL-3.0-or-later, without GPL parts, into
 `.ffmpeg/` (DLLs in `.ffmpeg/bin`).
 
-Check the binary from the MINGW64 shell:
+Check the binary from the UCRT64 shell:
 
 ```bash
 export PATH="$PWD/.ffmpeg/bin:$PATH"
@@ -321,7 +321,7 @@ way as in section 5.
 
 ### Windows offline folder
 
-Run `bash scripts/make-windows-bundle.sh` in the MSYS2 MINGW64 shell (section 3). Copy
+Run `bash scripts/make-windows-bundle.sh` in the MSYS2 UCRT64 shell (section 3). Copy
 `dist/Backstop-AOA-Screencast-1.2.0-windows-x64.zip` to the Windows PC, extract it and
 follow the Zadig steps in section 3 once per PC. Nothing downloads at run time.
 

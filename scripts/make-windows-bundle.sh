@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build a portable Windows folder/zip for Backstop AOA Screencast Desktop.
-# Run this inside the "MSYS2 MINGW64" shell after:
+# Run this inside the "MSYS2 UCRT64" shell after:
 #   bash scripts/build-ffmpeg-lgpl.sh
 #   bash scripts/build-desktop.sh
 #
@@ -31,13 +31,13 @@ if [ ! -f "$EXE" ]; then
   exit 1
 fi
 
-MINGW_BIN="${MINGW_PREFIX:-/mingw64}/bin"
+MINGW_BIN="${MINGW_PREFIX:-/ucrt64}/bin"
 WINDEPLOYQT=$(command -v windeployqt || true)
 if [ -z "$WINDEPLOYQT" ] && [ -x "$MINGW_BIN/windeployqt.exe" ]; then
   WINDEPLOYQT="$MINGW_BIN/windeployqt.exe"
 fi
 if [ -z "$WINDEPLOYQT" ]; then
-  say "error: windeployqt was not found. Install mingw-w64-x86_64-qt6-base."
+  say "error: windeployqt was not found. Install mingw-w64-ucrt-x86_64-qt6-base."
   exit 1
 fi
 
