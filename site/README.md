@@ -1,6 +1,6 @@
 # Backstop AOA Screencast download site
 
-Static page plus an R2 bucket that serves the two large laptop packages and the APK.
+Static page plus an R2 bucket that serves the three computer receiver packages and the APK.
 
 - Site id: `b7d41c62-3f8a-4e51-9a2d-6c05e1f8b3a7`
 - Production: https://pixelcast-downloads-h7h0jt.freebuff.site
@@ -15,6 +15,7 @@ deployment was created before the rename. The page content uses the new name.)
 | --- | --- | --- |
 | `/` | `public/index.html` | ~6 KB |
 | `/download/Backstop-AOA-Screencast-1.2.0.apk` | R2 key of the same name | 846 KB |
+| `/download/Backstop-AOA-Screencast-1.2.0-windows-x64.zip` | R2 key of the same name | 37 MB |
 | `/download/Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz` | R2 key of the same name | 31 MB |
 | `/download/backstop-aoa-screencast_1.2.0_amd64.deb` | R2 key of the same name | 24 MB |
 

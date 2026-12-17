@@ -71,19 +71,29 @@
     <span class="tag">AOA 2.0 over USB</span>
     <h1>Backstop AOA Screencast <span>downloads</span></h1>
     <p class="lede">
-      Show an Android screen in a window on a Lubuntu laptop over one USB cable.
+      Show an Android screen in a window on a Windows or Linux computer over one USB cable.
+      Download the receiver for Windows 10/11, Ubuntu, Debian or Linux Mint.
       No ADB, no root, no Wi-Fi, no internet at run time. The phone app and the
-      laptop program talk over the Android Open Accessory protocol in both directions.
+      computer program talk over the Android Open Accessory protocol in both directions.
     </p>
   </header>
 
-  <h2>Laptop — offline install</h2>
+  <h2>Computer — offline install</h2>
 
   <div class="card">
     <div>
-      <h3>Offline package (archive)</h3>
-      <p>The program, every library it needs, the Qt X11 plugin, the udev rule, the license texts and the phone APK. Runs with no internet.</p>
-      <div class="meta">Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz · 31 MB · x86_64</div>
+      <h3>Windows 10 / 11 offline package</h3>
+      <p>The program, the Qt 6 DLLs and plugins, the LGPL FFmpeg DLLs, libusb, the license texts, a Windows README and the phone APK. Runs with no internet. Needs the WinUSB driver from Zadig once per PC.</p>
+      <div class="meta">Backstop-AOA-Screencast-1.2.0-windows-x64.zip · 37 MB · x64 · Windows 10 / 11</div>
+    </div>
+    <a class="btn" href="/download/Backstop-AOA-Screencast-1.2.0-windows-x64.zip">Download</a>
+  </div>
+
+  <div class="card">
+    <div>
+      <h3>Linux offline package (archive)</h3>
+      <p>The program, every library it needs, the Qt X11 plugin, the udev rule, the license texts and the phone APK. Runs with no internet. For Ubuntu 24.04+, Debian 13+ and Linux Mint 22+.</p>
+      <div class="meta">Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz · 31 MB · x86_64 · Ubuntu / Debian / Linux Mint</div>
     </div>
     <a class="btn" href="/download/Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz">Download</a>
   </div>
@@ -91,8 +101,8 @@
   <div class="card">
     <div>
       <h3>Offline package (Debian)</h3>
-      <p>Same files as the archive, as a package for <code>apt</code> or <code>dpkg</code>.</p>
-      <div class="meta">backstop-aoa-screencast_1.2.0_amd64.deb · 24 MB · amd64</div>
+      <p>Same files as the archive, as a package for <code>apt</code> or <code>dpkg</code> on Ubuntu, Debian and Linux Mint.</p>
+      <div class="meta">backstop-aoa-screencast_1.2.0_amd64.deb · 24 MB · amd64 · Ubuntu / Debian / Linux Mint</div>
     </div>
     <a class="btn" href="/download/backstop-aoa-screencast_1.2.0_amd64.deb">Download</a>
   </div>
@@ -100,12 +110,17 @@
   <h2>New in 1.2.0</h2>
 
   <p class="note">
-    Both the phone app and the laptop program are now <b>1.2.0</b>, so the version in the phone UI
+    Both the phone app and the computer program are now <b>1.2.0</b>, so the version in the phone UI
     and in the window title match.<br><br>
+    <b>Windows 10/11 receiver.</b> The receiver now runs on Windows 10 and Windows 11 (x64) as
+    well as Linux. The Windows package is portable: extract it and run it. Install the WinUSB
+    driver with Zadig once per PC (see <code>docs/INSTALL.md</code>). The Linux packages cover
+    Ubuntu 24.04+, Debian 13+ and Linux Mint 22+. The version stays 1.2.0 for both the phone app
+    and the receiver.<br><br>
     <b>New name and application ID.</b> PixelCast is now <b>Backstop AOA Screencast</b>. The Android
     application ID changed from <code>com.pixelcast.android</code> to
     <code>org.backstop.aoascreencast</code>. Android cannot upgrade across an application ID, so
-    <b>uninstall the old PixelCast app on the phone first</b>, then install this APK. The laptop
+    <b>uninstall the old PixelCast app on the phone first</b>, then install this APK. The Linux
     package installs to <code>/opt/backstop-aoa-screencast</code> with the command
     <code>backstop-aoa-screencast</code>; remove the old <code>/opt/pixelcast</code> install
     before installing 1.2.0.<br><br>
@@ -132,28 +147,39 @@
     <a class="btn" href="/download/Backstop-AOA-Screencast-1.2.0.apk" download>Download</a>
   </div>
 
-  <h2>Install the laptop side</h2>
-  <pre>tar xzf Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
+  <h2>Install the computer side</h2>
+  <p class="note">
+    <b>Windows 10 / 11 (x64):</b> extract
+    <code>Backstop-AOA-Screencast-1.2.0-windows-x64.zip</code> and run
+    <code>backstop-aoa-screencast.exe</code>. Install the WinUSB driver with Zadig once per PC.
+    Full steps are in <a href="https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast/blob/main/docs/INSTALL.md"><code>docs/INSTALL.md</code></a>.
+  </p>
+  <pre># Ubuntu 24.04+, Debian 13+ and Linux Mint 22+ (x86_64)
+tar xzf Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
 cd Backstop-AOA-Screencast-1.2.0-linux-x64
 sudo sh install.sh
 
 # or the Debian package
 sudo apt install ./backstop-aoa-screencast_1.2.0_amd64.deb</pre>
   <p class="note">
-    Needs Lubuntu 24.04 x86_64 (glibc 2.39). Unplug and replug the USB cable after the
-    install, then run <code>backstop-aoa-screencast --probe</code> and
-    <code>backstop-aoa-screencast</code>. Nothing downloads at install time or at run time.
-    The package contains no GPL-only codec library.
+    The Linux packages need glibc 2.39 (Ubuntu 24.04, Debian 13 or Linux Mint 22 and newer).
+    On older versions, build from source with <code>scripts/build-desktop.sh</code>.
+    Unplug and replug the USB cable after the install, then run
+    <code>backstop-aoa-screencast --probe</code> and <code>backstop-aoa-screencast</code>.
+    On Windows, run <code>backstop-aoa-screencast.exe --probe</code>.
+    Nothing downloads at install time or at run time.
+    The packages contain no GPL-only codec library.
   </p>
 
   <h2>Checksums</h2>
-  <pre class="sums">0de799572814f197a784a45369bf4dfbcee5e3c2fcff59e194be5ba97be8042a  Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
+  <pre class="sums">6284f532163b3d5a9225046ef85ea947ae5c415434682f18b2576312e25e3c76  Backstop-AOA-Screencast-1.2.0-windows-x64.zip
+0de799572814f197a784a45369bf4dfbcee5e3c2fcff59e194be5ba97be8042a  Backstop-AOA-Screencast-1.2.0-linux-x64-offline.tar.gz
 b7beb4e84356e6c2d7f77d5b5d5ed068fddf0354bb18617fb8629740d3fa70d5  backstop-aoa-screencast_1.2.0_amd64.deb
 0d6ca4865efef06a17a88c5cf09b56920215bae2f1d4237d963a200a450ffaf9  Backstop-AOA-Screencast-1.2.0.apk</pre>
-  <p class="meta">SHA-256. Check with <code>sha256sum &lt;file&gt;</code>.</p>
+  <p class="meta">SHA-256. Check with <code>sha256sum &lt;file&gt;</code> on Linux or <code>certutil -hashfile &lt;file&gt; SHA256</code> on Windows.</p>
 
   <footer>
-    Backstop AOA Screencast 1.2.0 · GPL-3.0-or-later · third-party licenses in
+    Backstop AOA Screencast 1.2.0 · Windows 10/11, Ubuntu, Debian and Linux Mint · GPL-3.0-or-later · third-party licenses in
     <code>licenses/</code> · source:
     <a href="https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast">GitHub</a> ·
     protocol in <code>docs/PROTOCOL.md</code>.
