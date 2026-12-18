@@ -82,9 +82,9 @@ https://gitlab.com/mk8702mail/fdroiddata on branch `org.backstop.aoascreencast`.
 The `Builds` entry uses `subdir: android/app` (the Gradle module directory;
 Gradle finds `android/settings.gradle.kts` above it and the APK lands in
 `android/app/build/outputs/apk/release/`), `gradle: - yes` (`assembleRelease`),
-and the commit `60102cf5c5542091b88dee3eb7dc28a2b6160111`. That commit is the
-`main` head that holds the phone screenshot; its Android source is the same as
-the `v1.2.0` tag `ef17697bd58fba611de57b1d7c5fcc16f41ee392`. F-Droid reads
+and the commit `60102cf5c5542091b88dee3eb7dc28a2b6160111`. That commit is on
+`main`, holds the phone screenshot, and has the same Android source as the
+`v1.2.0` tag `ef17697bd58fba611de57b1d7c5fcc16f41ee392`. F-Droid reads
 fastlane metadata, including screenshots, from the build commit, so the build
 commit must contain `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png`.
 
