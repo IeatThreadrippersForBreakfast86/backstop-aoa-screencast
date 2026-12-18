@@ -57,8 +57,10 @@ no ads, no trackers.
   the standard Gradle wrapper; if F-Droid prefers its own wrapper, it can delete
   the two wrapper files and run its standard Gradle anyway — nothing else in the
   build uses the jar.
-- The only binary files in git are the wrapper jar and the small PNG launcher
-  icons. The APK, offline laptop packages and old PixelCast downloads are not in
+- The only binary files in git are the wrapper jar, the small PNG launcher
+  icons, and the phone screenshot
+  `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` (1080 × 2340
+  PNG). The APK, offline laptop packages and old PixelCast downloads are not in
   the repository (see `.gitignore`).
 
 ## License and metadata files
@@ -68,6 +70,8 @@ no ads, no trackers.
 - `fastlane/metadata/android/en-US/short_description.txt`
 - `fastlane/metadata/android/en-US/full_description.txt`
 - `fastlane/metadata/android/en-US/changelogs/6.txt`
+- `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` (1080 × 2340
+  PNG)
 
 ## Ready-to-copy fdroiddata metadata
 
@@ -124,11 +128,11 @@ SDK and takes more setup; the GitLab CI test build is the easier check.
 
 1. **Awaiting review.** Merge request !62797 is open and the F-Droid pipeline has
    not passed yet. F-Droid must also answer the 6-month public history question.
-2. **Screenshots and icon.** One real phone screenshot exists but is not yet in
-   `fastlane/metadata/android/en-US/images/phoneScreenshots/`.
-   `fastlane/.../images/icon.png` is also not present; F-Droid falls back to the
-   launcher icon in the APK. Add PNG files to the repository later; F-Droid picks
-   them up automatically.
+2. **Icon.** The phone screenshot is in the repository at
+   `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` (1080 × 2340
+   PNG). `fastlane/.../images/icon.png` is not present; F-Droid falls back to the
+   launcher icon in the APK. Add the icon PNG later if wanted; F-Droid picks it
+   up automatically.
 3. **The APK on the download site is a debug build**, signed with the Android debug
    key. F-Droid signs the APK it builds with its own key, so F-Droid users must
    uninstall the download-site APK before installing the F-Droid build (different
