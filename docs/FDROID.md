@@ -57,11 +57,12 @@ no ads, no trackers.
   the standard Gradle wrapper; if F-Droid prefers its own wrapper, it can delete
   the two wrapper files and run its standard Gradle anyway — nothing else in the
   build uses the jar.
-- The only binary files in git are the wrapper jar, the small PNG launcher
-  icons, and the phone screenshot
-  `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` (1080 × 2340
-  PNG). The APK, offline laptop packages and old PixelCast downloads are not in
-  the repository (see `.gitignore`).
+- The only binary files in git are the Gradle wrapper jar and the phone
+  screenshot `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png`
+  (1080 × 2340 PNG). The launcher icon is a vector drawable
+  (`android/app/src/main/res/drawable/ic_launcher.xml`), not a PNG. The APK,
+  offline laptop packages and old PixelCast downloads are not in the repository
+  (see `.gitignore`).
 
 ## License and metadata files
 
@@ -81,7 +82,11 @@ https://gitlab.com/mk8702mail/fdroiddata on branch `org.backstop.aoascreencast`.
 The `Builds` entry uses `subdir: android/app` (the Gradle module directory;
 Gradle finds `android/settings.gradle.kts` above it and the APK lands in
 `android/app/build/outputs/apk/release/`), `gradle: - yes` (`assembleRelease`),
-and the commit `ef17697bd58fba611de57b1d7c5fcc16f41ee392` (the `v1.2.0` tag).
+and the commit `60102cf5c5542091b88dee3eb7dc28a2b6160111`. That commit is the
+`main` head that holds the phone screenshot; its Android source is the same as
+the `v1.2.0` tag `ef17697bd58fba611de57b1d7c5fcc16f41ee392`. F-Droid reads
+fastlane metadata, including screenshots, from the build commit, so the build
+commit must contain `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png`.
 
 ## Submission status
 
@@ -137,10 +142,14 @@ SDK and takes more setup; the GitLab CI test build is the easier check.
    key. F-Droid signs the APK it builds with its own key, so F-Droid users must
    uninstall the download-site APK before installing the F-Droid build (different
    signatures).
-4. **The `v1.2.0` tag is created** on GitHub and points at the 1.2.0 source commit
-   `ef17697bd58fba611de57b1d7c5fcc16f41ee392`. For the next version, bump
-   `versionCode` / `versionName`, commit, tag `vX.Y.Z`, and let F-Droid's
-   auto-update add the new build (or add a `Builds` entry to the metadata).
+4. **Release tags.** The `v1.2.0` tag on GitHub points at the 1.2.0 source
+   commit `ef17697bd58fba611de57b1d7c5fcc16f41ee392`. That tag has no screenshot
+   or newer store text, so the F-Droid build entry uses
+   `60102cf5c5542091b88dee3eb7dc28a2b6160111` (the `main` commit with the
+   screenshot) instead. For the next version, bump `versionCode` /
+   `versionName`, update the `fastlane/` files first, commit, tag `vX.Y.Z`, and
+   let F-Droid's auto-update add the new build (or add a `Builds` entry to the
+   metadata).
 
 ## Build locally (same as F-Droid)
 

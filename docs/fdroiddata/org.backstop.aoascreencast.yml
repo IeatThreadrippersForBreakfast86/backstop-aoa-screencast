@@ -17,7 +17,7 @@ Repo: https://github.com/IeatThreadrippersForBreakfast86/backstop-aoa-screencast
 Builds:
   - versionName: '1.2.0'
     versionCode: 6
-    commit: ef17697bd58fba611de57b1d7c5fcc16f41ee392
+    commit: 60102cf5c5542091b88dee3eb7dc28a2b6160111
     subdir: android/app
     gradle:
       - yes
