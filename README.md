@@ -39,10 +39,9 @@ The site source is in [site/](site/README.md).
 The wire protocol is specified in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 Install steps: [docs/INSTALL.md](docs/INSTALL.md).
 Problems: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
-F-Droid build notes: [docs/FDROID.md](docs/FDROID.md).
 License and third-party notices: [licenses/README.md](licenses/README.md).
 
-- Android application ID: `org.backstop.aoascreencast` (stable; F-Droid uses it)
+- Android application ID: `org.backstop.aoascreencast` (stable)
 - Version: 1.2.0 (phone versionCode 6, receiver 1.2.0)
 - License: GPL-3.0-or-later
 
@@ -135,8 +134,8 @@ accept Android's screen capture dialog.
 
 ## Stream presets
 
-The phone UI offers a longest-edge preset (1920, 1600, 1280 or the native display size),
-30/60/90 fps and 15–30 Mbit/s. On the Pixel 8's 20:9 portrait screen the default 1920 preset
+The phone UI offers a longest-edge preset (1920, 1280, 2560 or the native display size),
+30/60/90/120 fps and 10–50 Mbit/s. On the Pixel 8's 20:9 portrait screen the default 1920 preset
 codes 862×1920: a literal 1920×1080 frame would letterbox a portrait screen, so Backstop AOA Screencast
 keeps the display aspect ratio and fixes the longest edge instead.
 
@@ -258,12 +257,15 @@ implementation.
 ```
 android/                 Android Studio / Gradle project (Kotlin, no AndroidX needed)
   app/src/main/java/org/backstop/aoascreencast/
-    MainActivity.kt      UI, USB permission, MediaProjection consent, settings
+    MainActivity.kt      WebView host, UI bridge, USB permission, MediaProjection consent
     CaptureService.kt    Foreground service: projection, virtual display, encoder, stats
     VideoEncoder.kt      MediaCodec H.264 surface encoder, zero-copy output buffers
     AoaTransport.kt      Accessory open/close, reader/writer threads, framing
     Protocol.kt          Wire format helpers, CRC32, message builders
     Link.kt              Process-wide USB link singleton
+  app/src/main/assets/
+    ui.html              Phone UI markup and logic
+    ui.css               Phone UI styles (compiled Tailwind, local, no network)
 desktop/                 CMake project (C++17)
   src/UsbAoa.cpp         AOA host: switch, claim, endpoints, speed
   src/CastSession.cpp    Async bulk IN, protocol, stats, clock sync, reconnection
@@ -271,8 +273,7 @@ desktop/                 CMake project (C++17)
   src/Awake.cpp          Screen awake: Win32 on Windows, D-Bus/systemd/xscreensaver on Unix
   src/MainWindow.cpp     Qt 6 window, status, controls
   udev/99-backstop-aoa-screencast.rules
-docs/                    Protocol, installation, troubleshooting, F-Droid notes
-fastlane/metadata/android/en-US/  F-Droid / Play-style store metadata
+docs/                    Protocol, installation and troubleshooting notes
 licenses/                Third-party license texts, notices and package copyrights
 scripts/                 Dependency, build, FFmpeg and offline package helpers
   build-desktop.sh             Linux and Windows (MSYS2) build
@@ -286,14 +287,12 @@ site/                    Download site source
 .github/workflows/       Windows build check
 ```
 
-## F-Droid
+## App store status
 
-The Android app is built by F-Droid from this public repository. It uses only Android
-platform APIs and the Kotlin standard library: no AndroidX, no Google Play services, no
-proprietary blobs, no prebuilt jars (only the standard Gradle 8.9 wrapper
-`android/gradle/wrapper/gradle-wrapper.jar`, which F-Droid accepts), and no network
-permission. The build recipe, app ID, version and metadata are described in
-[docs/FDROID.md](docs/FDROID.md). Store texts are in `fastlane/metadata/android/en-US/`.
+The app is not listed in F-Droid or in another app store. Install the APK from the
+download page. The Android app uses only Android platform APIs and the Kotlin standard
+library: no AndroidX, no Google Play services, no proprietary blobs and no network
+permission.
 
 ## License
 

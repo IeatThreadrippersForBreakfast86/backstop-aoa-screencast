@@ -11,22 +11,36 @@ import android.view.Display
  * frame (862×1920) or a landscape one (1920×862) when the phone turns. The aspect ratio of
  * the current display is always preserved and both dimensions are forced to even numbers
  * because H.264 requires it.
+ *
+ * The order of the three lists matches the option order in the phone UI
+ * (assets/ui.html).
  */
 object Settings {
     const val PREFS = "backstop"
 
-    val resolutionLabels = arrayOf("1920 long edge", "1600 long edge", "1280 long edge", "Native display")
-    val resolutionLongEdges = intArrayOf(1920, 1600, 1280, 0)
+    val resolutionLabels = arrayOf(
+        "1920 long edge",
+        "1280 long edge",
+        "2560 long edge",
+        "Native device"
+    )
+    val resolutionLongEdges = intArrayOf(1920, 1280, 2560, 0)
 
-    val fpsLabels = arrayOf("30 fps", "60 fps", "90 fps")
-    val fpsValues = intArrayOf(30, 60, 90)
+    val fpsLabels = arrayOf("30 fps", "60 fps", "90 fps", "120 fps")
+    val fpsValues = intArrayOf(30, 60, 90, 120)
 
-    val bitrateLabels = arrayOf("15 Mbit/s", "20 Mbit/s", "25 Mbit/s", "30 Mbit/s")
-    val bitrateValues = intArrayOf(15_000_000, 20_000_000, 25_000_000, 30_000_000)
+    val bitrateLabels = arrayOf(
+        "10 Mbit/s",
+        "15 Mbit/s",
+        "25 Mbit/s",
+        "35 Mbit/s",
+        "50 Mbit/s"
+    )
+    val bitrateValues = intArrayOf(10_000_000, 15_000_000, 25_000_000, 35_000_000, 50_000_000)
 
     const val DEFAULT_RESOLUTION = 0
     const val DEFAULT_FPS = 1
-    const val DEFAULT_BITRATE = 3
+    const val DEFAULT_BITRATE = 2
 
     fun loadInt(context: Context, key: String, fallback: Int): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(key, fallback)

@@ -1,6 +1,0 @@
-Version 1.2.0 (versionCode 6)
-
-- Renamed from PixelCast to Backstop AOA Screencast.
-- New application ID: org.backstop.aoascreencast. Uninstall the old PixelCast app first; Android cannot upgrade across an application ID.
-- Open source under GPL-3.0-or-later. The Android app uses only Android platform APIs.
-- Version matches the desktop program 1.2.0. The desktop package no longer ships GPL-only codec libraries.

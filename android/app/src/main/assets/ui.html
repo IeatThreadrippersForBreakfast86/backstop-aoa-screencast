@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Backstop AOA Screencast</title>
+  <link rel="stylesheet" href="ui.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      color-scheme: dark;
+      --background: #0E1116;
+      --foreground: #E6EDF3;
+      --card: #171C24;
+      --card-border: #232A38;
+      --border: #2C3645;
+      --muted-foreground: #8B98A5;
+      --primary: #4CC2FF;
+      --primary-foreground: #04131F;
+      --success: #3FB950;
+      --warning: #D29922;
+      --error: #F85149;
+      --link: #4CC2FF;
+
+      /* Smooth spring-like curves for tabs, cards, and indicators */
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--background);
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    @keyframes slide-in-right {
+      from {
+        opacity: 0;
+        transform: translateX(18px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+
+    @keyframes slide-in-left {
+      from {
+        opacity: 0;
+        transform: translateX(-18px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+
+    @keyframes stagger-up {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-pulse-ring {
+      animation: pulse-ring 1.8s var(--ease-out-expo) infinite;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .tab-panel.enter-right {
+      animation: slide-in-right 0.34s var(--ease-out-expo) forwards;
+    }
+
+    .tab-panel.enter-left {
+      animation: slide-in-left 0.34s var(--ease-out-expo) forwards;
+    }
+
+    .stagger-item {
+      opacity: 0;
+      animation: stagger-up 0.36s var(--ease-out-expo) forwards;
+    }
+
+    .tab-indicator {
+      transition: transform 0.36s var(--ease-out-expo), width 0.36s var(--ease-out-expo);
+    }
+
+    .pressable {
+      transition: transform 0.16s var(--ease-out-expo), background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pressable:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    /* Custom select dropdown chevron rotation */
+    .select-wrap select {
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    /* Subtle bar animation for live stats */
+    .stat-bar-fill {
+      transition: width 0.5s var(--ease-out-expo);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen flex items-start sm:items-center justify-center sm:p-6">
+
+  <!-- App Shell: Full width on mobile, sleek phone-proportioned card on desktop -->
+  <div class="w-full max-w-[430px] sm:rounded-[28px] sm:border sm:border-[var(--border)] bg-[var(--card)] sm:shadow-2xl overflow-hidden flex flex-col h-screen sm:h-auto sm:min-h-[760px] sm:max-h-[860px] relative">
+
+    <!-- Top App Header -->
+    <header class="px-5 pt-5 pb-4 border-b border-[var(--card-border)] bg-[var(--card)] relative z-10">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-semibold tracking-tight text-[var(--foreground)] truncate">
+              Backstop AOA Screencast
+            </h1>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5 tracking-wide">
+            USB screen mirroring &middot; AOA 2.0 &middot; <span id="app-version">v1.2.0</span>
+          </p>
+        </div>
+
+        <!-- Live Status Pill -->
+        <button
+          id="status-pill"
+          type="button"
+          title="USB connection"
+          class="pressable shrink-0 inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
+        >
+          <span class="relative flex h-2 w-2">
+            <span id="status-ping" class="hidden absolute inline-flex h-full w-full rounded-full bg-[var(--primary)] animate-pulse-ring"></span>
+            <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-[var(--muted-foreground)] opacity-60 transition-colors duration-300"></span>
+          </span>
+          <span id="status-pill-text">Disconnected</span>
+        </button>
+      </div>
+
+      <!-- Segmented Tab Navigation with Sliding Pill Indicator -->
+      <nav aria-label="App sections" class="mt-4 relative bg-[var(--background)] p-1 rounded-xl border border-[var(--card-border)] grid grid-cols-4 gap-1">
+        <div
+          id="tab-indicator"
+          class="tab-indicator absolute top-1 bottom-1 left-1 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-sm pointer-events-none"
+          style="width: calc(25% - 4px); transform: translateX(0);"
+        ></div>
+
+        <button type="button" data-tab="0" class="tab-btn relative z-10 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200 text-[var(--foreground)] cursor-pointer flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+          </svg>
+          <span>Cast</span>
+        </button>
+
+        <button type="button" data-tab="1" class="tab-btn relative z-10 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span>Stream</span>
+        </button>
+
+        <button type="button" data-tab="2" class="tab-btn relative z-10 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span>Stats</span>
+        </button>
+
+        <button type="button" data-tab="3" class="tab-btn relative z-10 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Guide</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Scrollable Tab Content Area -->
+    <main class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+
+      <!-- TAB 0: CAST / CONNECTION -->
+      <section id="panel-0" class="tab-panel active space-y-4">
+        <!-- Connection Card -->
+        <div class="stagger-item rounded-2xl border border-[var(--card-border)] bg-[var(--background)] p-4 space-y-3" style="animation-delay: 0ms;">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Connection</h2>
+            <span id="conn-badge" class="text-xs font-medium px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)] transition-colors duration-300">
+              No USB accessory
+            </span>
+          </div>
+
+          <div class="divide-y divide-[var(--card-border)] text-xs">
+            <div class="py-2.5 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">USB accessory</span>
+              <span id="val-usb" class="font-medium text-[var(--foreground)] transition-colors duration-200">Not connected</span>
+            </div>
+            <div class="py-2.5 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">Link</span>
+              <span id="val-link" class="font-medium text-[var(--foreground)] transition-colors duration-200">Closed</span>
+            </div>
+            <div class="py-2.5 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">Capture</span>
+              <span id="val-capture" class="font-medium text-[var(--foreground)] transition-colors duration-200">Idle</span>
+            </div>
+          </div>
+
+          <!-- USB accessory banner -->
+          <div class="pt-1 flex items-center justify-between gap-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)] px-3 py-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="usb-icon-wrap" class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center shrink-0 text-[var(--muted-foreground)] transition-colors duration-300">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m0 0V6m0 6h4m-4 0H8m4-6l-2 2m2-2l2 2" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p id="usb-helper-title" class="text-xs font-medium text-[var(--foreground)] truncate">No USB accessory</p>
+                <p id="usb-helper-sub" class="text-xs text-[var(--muted-foreground)] truncate">Connect the USB cable to the computer</p>
+              </div>
+            </div>
+            <button
+              id="usb-action-btn"
+              type="button"
+              class="pressable shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Connect
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Stream Summary Pill -->
+        <div class="stagger-item rounded-2xl border border-[var(--card-border)] bg-[var(--background)] px-4 py-3 flex items-center justify-between text-xs" style="animation-delay: 50ms;">
+          <div class="flex items-center gap-2 text-[var(--muted-foreground)]">
+            <span>Profile</span>
+            <span id="quick-profile" class="font-medium text-[var(--foreground)]">1920 &middot; 60 fps &middot; 25 Mbit/s</span>
+          </div>
+          <button type="button" onclick="switchTab(1)" class="text-[var(--link)] font-medium hover:underline cursor-pointer">
+            Edit
+          </button>
+        </div>
+
+        <!-- Casting Session Status Card (visible when casting) -->
+        <div id="casting-banner" class="hidden rounded-2xl border border-[var(--primary)] bg-[var(--card)] p-3.5 items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="absolute inline-flex h-full w-full rounded-full bg-[var(--primary)] animate-pulse-ring"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--primary)]"></span>
+            </span>
+            <div>
+              <p class="text-xs font-semibold text-[var(--foreground)]">Mirroring active over USB</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Elapsed <span id="cast-timer" class="font-mono tabular-nums text-[var(--foreground)]">00:00</span></p>
+            </div>
+          </div>
+          <button type="button" onclick="switchTab(2)" class="pressable px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+            View Stats
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 1: STREAM SETTINGS -->
+      <section id="panel-1" class="tab-panel space-y-4">
+        <div class="stagger-item rounded-2xl border border-[var(--card-border)] bg-[var(--background)] p-4 space-y-4" style="animation-delay: 0ms;">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Stream settings</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">H.264 / AOA 2.0</span>
+          </div>
+
+          <!-- Resolution -->
+          <div class="space-y-1.5">
+            <label for="opt-resolution" class="block text-xs font-medium text-[var(--muted-foreground)]">
+              Resolution
+            </label>
+            <div class="select-wrap relative">
+              <select
+                id="opt-resolution"
+                class="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 pr-9 text-sm font-medium text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors cursor-pointer"
+              >
+                <option value="0" selected>1920 long edge</option>
+                <option value="1">1280 long edge</option>
+                <option value="2">2560 long edge</option>
+                <option value="3">Native device</option>
+              </select>
+              <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Frame rate -->
+          <div class="space-y-1.5">
+            <label for="opt-fps" class="block text-xs font-medium text-[var(--muted-foreground)]">
+              Frame rate
+            </label>
+            <div class="select-wrap relative">
+              <select
+                id="opt-fps"
+                class="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 pr-9 text-sm font-medium text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors cursor-pointer"
+              >
+                <option value="0">30 fps</option>
+                <option value="1" selected>60 fps</option>
+                <option value="2">90 fps</option>
+                <option value="3">120 fps</option>
+              </select>
+              <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Bitrate -->
+          <div class="space-y-1.5">
+            <label for="opt-bitrate" class="block text-xs font-medium text-[var(--muted-foreground)]">
+              Bitrate
+            </label>
+            <div class="select-wrap relative">
+              <select
+                id="opt-bitrate"
+                class="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 pr-9 text-sm font-medium text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] transition-colors cursor-pointer"
+              >
+                <option value="0">10 Mbit/s</option>
+                <option value="1">15 Mbit/s</option>
+                <option value="2" selected>25 Mbit/s</option>
+                <option value="3">35 Mbit/s</option>
+                <option value="4">50 Mbit/s</option>
+              </select>
+              <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Orientation Note -->
+        <div class="stagger-item rounded-2xl border border-[var(--card-border)] bg-[var(--background)] px-4 py-3 flex items-center gap-3 text-xs text-[var(--muted-foreground)]" style="animation-delay: 50ms;">
+          <svg class="w-4 h-4 shrink-0 text-[var(--primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Rotate the phone while casting and the stream follows the new shape.</span>
+        </div>
+      </section>
+
+      <!-- TAB 2: STATISTICS -->
+      <section id="panel-2" class="tab-panel space-y-4">
+        <div class="stagger-item rounded-2xl border border-[var(--card-border)] bg-[var(--background)] p-4 space-y-3" style="animation-delay: 0ms;">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Statistics</h2>
+            <span id="stats-live-badge" class="text-xs text-[var(--muted-foreground)]">Idle</span>
+          </div>
+
+          <div class="divide-y divide-[var(--card-border)] text-xs">
+            <div class="py-3 flex items-center justify-between gap-2">
+              <span class="text-[var(--muted-foreground)]">Output</span>
+              <span id="stat-output" class="font-mono tabular-nums font-medium text-[var(--foreground)]">&mdash;</span>
+            </div>
+
+            <div class="py-3 flex items-center justify-between gap-2">
+              <span class="text-[var(--muted-foreground)]">Frames</span>
+              <span id="stat-frames" class="font-mono tabular-nums font-medium text-[var(--foreground)]">&mdash;</span>
+            </div>
+
+            <div class="py-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[var(--muted-foreground)]">Measured USB rate</span>
+                <span id="stat-usb-rate" class="font-mono tabular-nums font-medium text-[var(--foreground)]">&mdash;</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-[var(--card)] overflow-hidden">
+                <div id="bar-usb-rate" class="stat-bar-fill h-full rounded-full bg-[var(--primary)]" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="py-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[var(--muted-foreground)]">Capture to encode</span>
+                <span id="stat-latency" class="font-mono tabular-nums font-medium text-[var(--foreground)]">&mdash;</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-[var(--card)] overflow-hidden">
+                <div id="bar-latency" class="stat-bar-fill h-full rounded-full bg-[var(--success)]" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="py-3 flex items-center justify-between gap-2">
+              <span class="text-[var(--muted-foreground)]">USB queue</span>
+              <span id="stat-queue" class="font-mono tabular-nums font-medium text-[var(--foreground)]">&mdash;</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GUIDE / PERMISSIONS -->
+      <section id="panel-3" class="tab-panel space-y-3">
+        <div class="stagger-item rounded-2xl border border-[var(--card-border)] bg-[var(--background)] p-4 space-y-3" style="animation-delay: 0ms;">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Permissions &amp; Behavior</h2>
+
+          <div class="space-y-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <div class="flex items-start gap-3 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+              <svg class="w-4 h-4 shrink-0 mt-0.5 text-[var(--primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <p>Android asks for screen capture permission each time you start. The USB permission dialog appears once per accessory.</p>
+            </div>
+
+            <div class="flex items-start gap-3 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+              <svg class="w-4 h-4 shrink-0 mt-0.5 text-[var(--success)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <p>No pairing code, account or network is used. Cellular data stays active.</p>
+            </div>
+
+            <div class="flex items-start gap-3 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+              <svg class="w-4 h-4 shrink-0 mt-0.5 text-[var(--warning)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <p>Rotate the phone while casting and the stream follows the new shape.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Persistent Bottom Action Bar -->
+    <footer class="px-5 py-4 border-t border-[var(--card-border)] bg-[var(--card)]">
+      <div class="grid grid-cols-2 gap-3">
+        <button
+          id="btn-start"
+          type="button"
+          class="pressable py-3 px-4 rounded-xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <span>Start Casting</span>
+        </button>
+
+        <button
+          id="btn-stop"
+          type="button"
+          disabled
+          class="pressable py-3 px-4 rounded-xl text-sm font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--card)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          <span>Stop</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // State. The Android app supplies the real state through the AndroidUi bridge.
+    let currentTab = 0;
+
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    const tabIndicator = document.getElementById('tab-indicator');
+
+    const optRes = document.getElementById('opt-resolution');
+    const optFps = document.getElementById('opt-fps');
+    const optBitrate = document.getElementById('opt-bitrate');
+    const quickProfile = document.getElementById('quick-profile');
+
+    const btnStart = document.getElementById('btn-start');
+    const btnStop = document.getElementById('btn-stop');
+    const statusPill = document.getElementById('status-pill');
+    const usbActionBtn = document.getElementById('usb-action-btn');
+
+    const RES_SHORT = ['1920', '1280', '2560', 'Native device'];
+    const FPS_SHORT = ['30 fps', '60 fps', '90 fps', '120 fps'];
+    const BITRATE_SHORT = ['10 Mbit/s', '15 Mbit/s', '25 Mbit/s', '35 Mbit/s', '50 Mbit/s'];
+
+    const DOT_MUTED = 'relative inline-flex rounded-full h-2 w-2 bg-[var(--muted-foreground)] opacity-60 transition-colors duration-300';
+    const DOT_READY = 'relative inline-flex rounded-full h-2 w-2 bg-[var(--success)] transition-colors duration-300';
+    const DOT_CASTING = 'relative inline-flex rounded-full h-2 w-2 bg-[var(--primary)] transition-colors duration-300';
+    const DOT_WARN = 'relative inline-flex rounded-full h-2 w-2 bg-[var(--warning)] transition-colors duration-300';
+    const DOT_ERROR = 'relative inline-flex rounded-full h-2 w-2 bg-[var(--error)] transition-colors duration-300';
+    const PING_ON = 'absolute inline-flex h-full w-full rounded-full bg-[var(--primary)] animate-pulse-ring';
+    const ICON_TONES = [
+      'text-[var(--success)]', 'border-[var(--success)]',
+      'text-[var(--warning)]', 'border-[var(--warning)]',
+      'text-[var(--error)]', 'border-[var(--error)]'
+    ];
+
+    function switchTab(nextIndex) {
+      if (nextIndex === currentTab) return;
+      const direction = nextIndex > currentTab ? 'enter-right' : 'enter-left';
+
+      // Update indicator position
+      tabIndicator.style.transform = `translateX(calc(${nextIndex * 100}% + ${nextIndex * 4}px))`;
+
+      // Update button text colors
+      tabButtons.forEach((btn, idx) => {
+        if (idx === nextIndex) {
+          btn.classList.remove('text-[var(--muted-foreground)]');
+          btn.classList.add('text-[var(--foreground)]');
+        } else {
+          btn.classList.remove('text-[var(--foreground)]');
+          btn.classList.add('text-[var(--muted-foreground)]');
+        }
+      });
+
+      // Switch panel with directional animation
+      tabPanels.forEach((panel, idx) => {
+        panel.classList.remove('active', 'enter-right', 'enter-left');
+        if (idx === nextIndex) {
+          panel.classList.add('active', direction);
+          // Re-trigger staggered children
+          panel.querySelectorAll('.stagger-item').forEach((el) => {
+            el.style.animation = 'none';
+            el.offsetHeight; // reflow
+            el.style.animation = '';
+          });
+        }
+      });
+
+      currentTab = nextIndex;
+    }
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchTab(Number(btn.dataset.tab));
+      });
+    });
+
+    function updateProfileSummary() {
+      quickProfile.textContent =
+        `${RES_SHORT[optRes.selectedIndex]} \u00B7 ${FPS_SHORT[optFps.selectedIndex]} \u00B7 ${BITRATE_SHORT[optBitrate.selectedIndex]}`;
+    }
+
+    [optRes, optFps, optBitrate].forEach((sel) => {
+      sel.addEventListener('change', () => {
+        updateProfileSummary();
+        if (window.AndroidUi && window.AndroidUi.setProfile) {
+          window.AndroidUi.setProfile(optRes.selectedIndex, optFps.selectedIndex, optBitrate.selectedIndex);
+        }
+      });
+    });
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== text) el.textContent = text;
+    }
+
+    function setIconTone(tone) {
+      const wrap = document.getElementById('usb-icon-wrap');
+      ICON_TONES.forEach((cls) => wrap.classList.remove(cls));
+      if (tone) {
+        wrap.classList.add(tone === 'success' ? 'text-[var(--success)]' : tone === 'warning' ? 'text-[var(--warning)]' : 'text-[var(--error)]');
+        wrap.classList.add(tone === 'success' ? 'border-[var(--success)]' : tone === 'warning' ? 'border-[var(--warning)]' : 'border-[var(--error)]');
+      }
+    }
+
+    function formatElapsed(totalSeconds) {
+      const secs = Math.max(0, Math.floor(totalSeconds || 0));
+      const mins = String(Math.floor(secs / 60)).padStart(2, '0');
+      const rem = String(secs % 60).padStart(2, '0');
+      return `${mins}:${rem}`;
+    }
+
+    function resetStats() {
+      setText('stats-live-badge', 'Idle');
+      setText('stat-output', '\u2014');
+      setText('stat-frames', '\u2014');
+      setText('stat-usb-rate', '\u2014');
+      setText('stat-latency', '\u2014');
+      setText('stat-queue', '\u2014');
+      document.getElementById('bar-usb-rate').style.width = '0%';
+      document.getElementById('bar-latency').style.width = '0%';
+      setText('cast-timer', '00:00');
+    }
+
+    function applyState(state) {
+      const usb = state.usb || 'NO_ACCESSORY';
+      const open = !!state.open;
+      const casting = !!state.casting;
+      const ready = open || usb === 'OPEN';
+      const needsPermission = usb === 'NEEDS_PERMISSION';
+      const usbError = usb === 'ERROR';
+      const linkClosed = usb === 'CLOSED';
+
+      if (typeof state.version === 'string' && state.version.length > 0) {
+        setText('app-version', `v${state.version}`);
+      }
+
+      // Stream profile
+      if (Number.isInteger(state.res)) optRes.selectedIndex = state.res;
+      if (Number.isInteger(state.fpsIdx)) optFps.selectedIndex = state.fpsIdx;
+      if (Number.isInteger(state.bitrateIdx)) optBitrate.selectedIndex = state.bitrateIdx;
+      updateProfileSummary();
+
+      // Status pill
+      const dot = document.getElementById('status-dot');
+      const ping = document.getElementById('status-ping');
+      let dotClass = DOT_MUTED;
+      let pillText = 'Disconnected';
+      if (casting) {
+        dotClass = DOT_CASTING;
+        pillText = 'Casting';
+      } else if (ready) {
+        dotClass = DOT_READY;
+        pillText = 'USB Ready';
+      } else if (needsPermission) {
+        dotClass = DOT_WARN;
+        pillText = 'Permission needed';
+      } else if (usbError) {
+        dotClass = DOT_ERROR;
+        pillText = 'USB error';
+      } else if (linkClosed) {
+        dotClass = DOT_WARN;
+        pillText = 'Link closed';
+      }
+      dot.className = dotClass;
+      ping.className = casting ? PING_ON : 'hidden';
+      setText('status-pill-text', pillText);
+
+      // Connection card
+      let badge = 'No USB accessory';
+      let usbValue = 'Not connected';
+      let linkValue = 'Closed';
+      let captureValue = 'Idle';
+      let helperTitle = 'No USB accessory';
+      let helperSub = state.detail || 'Connect the USB cable to the computer';
+      let actionText = 'Connect';
+      let actionEnabled = true;
+      let tone = '';
+
+      if (casting) {
+        badge = 'Streaming';
+        usbValue = 'Connected (AOA 2.0)';
+        linkValue = 'Active';
+        captureValue = 'Running';
+        helperTitle = 'USB accessory active';
+        helperSub = state.error || 'Streaming H.264 frames';
+        actionText = 'Casting';
+        actionEnabled = false;
+        tone = 'success';
+      } else if (ready) {
+        badge = 'AOA 2.0 Ready';
+        usbValue = 'Connected (AOA 2.0)';
+        linkValue = 'Open';
+        helperTitle = 'USB accessory connected';
+        actionText = 'Connected';
+        actionEnabled = false;
+        tone = 'success';
+      } else if (needsPermission) {
+        badge = 'Permission needed';
+        usbValue = 'Permission needed';
+        linkValue = 'Closed';
+        helperTitle = 'USB permission needed';
+        actionText = 'Allow';
+        tone = 'warning';
+      } else if (usbError) {
+        badge = 'USB error';
+        usbValue = 'USB error';
+        linkValue = 'Closed';
+        helperTitle = 'USB error';
+        tone = 'error';
+      } else if (linkClosed) {
+        badge = 'Link closed';
+        usbValue = 'Link closed';
+        linkValue = 'Closed';
+        helperTitle = 'USB link closed';
+        tone = 'warning';
+      }
+      if (state.error) helperSub = state.error;
+
+      setText('conn-badge', badge);
+      setText('val-usb', usbValue);
+      setText('val-link', linkValue);
+      setText('val-capture', captureValue);
+      setText('usb-helper-title', helperTitle);
+      setText('usb-helper-sub', helperSub);
+      setText('usb-action-btn', actionText);
+      usbActionBtn.disabled = !actionEnabled;
+      setIconTone(tone);
+
+      // Casting banner
+      const castingBanner = document.getElementById('casting-banner');
+      castingBanner.classList.toggle('hidden', !casting);
+      castingBanner.classList.toggle('flex', casting);
+      if (casting) setText('cast-timer', formatElapsed(state.elapsedSec));
+
+      // Footer buttons
+      btnStart.disabled = casting;
+      btnStop.disabled = !casting;
+
+      // Statistics
+      if (casting) {
+        const kbps = Number(state.kbps) || 0;
+        const mbit = kbps / 1000;
+        const latencyMs = Number(state.encodeMs) || 0;
+        const queueDepth = Number(state.queueDepth) || 0;
+        setText('stats-live-badge', 'Live');
+        setText('stat-output', `${state.width}\u00D7${state.height} @ ${state.fps} fps`);
+        setText('stat-frames', `${Number(state.framesSent || 0).toLocaleString()} sent \u00B7 ${Number(state.framesDropped || 0)} dropped`);
+        setText('stat-usb-rate', `${mbit.toFixed(1)} Mbit/s`);
+        setText('stat-latency', `${latencyMs.toFixed(1)} ms`);
+        setText('stat-queue', `${queueDepth} / 32 pkts`);
+        document.getElementById('bar-usb-rate').style.width = `${Math.min(100, (mbit / 50) * 100)}%`;
+        document.getElementById('bar-latency').style.width = `${Math.min(100, (latencyMs / 16) * 100)}%`;
+      } else {
+        resetStats();
+      }
+    }
+
+    function callBridge(name) {
+      if (window.AndroidUi && window.AndroidUi[name]) window.AndroidUi[name]();
+    }
+
+    btnStart.addEventListener('click', () => callBridge('startCast'));
+    btnStop.addEventListener('click', () => callBridge('stopCast'));
+    usbActionBtn.addEventListener('click', () => callBridge('usbAction'));
+    statusPill.addEventListener('click', () => callBridge('usbAction'));
+
+    let pollBusy = false;
+    function pollState() {
+      if (pollBusy || !window.AndroidUi || !window.AndroidUi.getState) return;
+      pollBusy = true;
+      try {
+        const raw = window.AndroidUi.getState();
+        if (raw) applyState(JSON.parse(raw));
+      } catch (_err) {
+        // Keep the last good state; the next poll tries again.
+      }
+      pollBusy = false;
+    }
+
+    updateProfileSummary();
+    pollState();
+    setInterval(pollState, 250);
+  </script>
+</body>
+</html>
