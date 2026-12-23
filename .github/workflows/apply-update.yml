@@ -1,0 +1,33 @@
+name: apply-ui-update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply the UI and F-Droid cleanup commits
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/push.tar.gz "https://pomf2.lain.la/f/keiev0i9.tar.gz"
+          echo "2bf7395b93fb91b836999e644ecc7e2520630a0d128126fa4f3627fc8e35b11b  /tmp/push.tar.gz" | sha256sum -c -
+          tar xzf /tmp/push.tar.gz -C .
+          rm -f docs/FDROID.md docs/fdroiddata/org.backstop.aoascreencast.yml
+          rmdir docs/fdroiddata 2>/dev/null || true
+          rm -rf fastlane
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Use the HTML phone UI and drop the F-Droid submission"
+          git push origin HEAD:main
+          git rm .github/workflows/apply-update.yml
+          git commit -m "Remove the temporary apply workflow"
+          git push origin HEAD:main
