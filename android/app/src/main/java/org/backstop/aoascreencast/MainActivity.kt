@@ -228,7 +228,7 @@ class MainActivity : Activity() {
     }
 
     /** Methods that the local UI page calls. Every call runs on the main thread. */
-    private inner class UiBridge {
+    inner class UiBridge {
         @JavascriptInterface
         fun getState(): String = buildStateJson()
 
